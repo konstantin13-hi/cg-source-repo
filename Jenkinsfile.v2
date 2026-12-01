@@ -1,0 +1,120 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout()
+    }
+
+    parameters {
+        choice(
+            name: 'APPLICATION',
+            choices: ['university', 'clinic'],
+            description: 'Application to generate'
+        )
+    }
+
+    environment {
+        GENERATED_DIR = 'generated-output'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                deleteDir()
+                checkout scm
+            }
+        }
+
+        stage('Configure application') {
+            steps {
+                script {
+                    def models = [
+                        university: 'artifacts/model.yaml',
+                        clinic: 'experiments/baseline/clinic/artifacts/model.yaml'
+                    ]
+
+                    env.MODEL_PATH = models[params.APPLICATION]
+
+                    echo "Application: ${params.APPLICATION}"
+                    echo "Model: ${env.MODEL_PATH}"
+                }
+            }
+        }
+
+        stage('Setup Python environment') {
+            steps {
+                sh '''
+                    python3 -m venv .venv
+                    .venv/bin/python -m pip install -r requirements.txt
+                '''
+            }
+        }
+
+        stage('Validate design artifacts') {
+            steps {
+                sh '''
+                    .venv/bin/python generator/validate_model.py "$MODEL_PATH"
+                '''
+            }
+        }
+
+        stage('Generate application') {
+            steps {
+                sh '''
+                    mkdir -p "$GENERATED_DIR"
+
+                    .venv/bin/python generator/generate.py \
+                        "$MODEL_PATH" "$GENERATED_DIR"
+
+                    find "$GENERATED_DIR" -type f | sort
+                '''
+            }
+        }
+
+        stage('Verify generated application') {
+            steps {
+                dir("${GENERATED_DIR}") {
+                    sh '''
+                        test -f pom.xml
+                        test -f Dockerfile
+                        test -d src/main/java
+                        test -d src/test/java
+                    '''
+                }
+            }
+        }
+
+        stage('Build and test') {
+            steps {
+                dir("${GENERATED_DIR}") {
+                    sh 'mvn -B clean verify'
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            junit(
+                testResults: 'generated-output/target/surefire-reports/*.xml',
+                allowEmptyResults: true
+            )
+
+            archiveArtifacts(
+                artifacts: 'generated-output/**',
+                excludes: 'generated-output/target/**',
+                allowEmptyArchive: true
+            )
+        }
+
+        success {
+            echo 'Application generated and verified successfully.'
+        }
+
+        failure {
+            echo 'CG/CI pipeline failed. Check build results.'
+        }
+    }
+}
