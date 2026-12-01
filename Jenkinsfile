@@ -4,6 +4,9 @@ pipeline {
     environment {
         GENERATED_REPO_URL = 'git@github.com:konstantin13-hi/generated-app-repo.git'
         GENERATED_REPO_DIR = 'generated-app-repo'
+        HEALTHCHECK_URL = 'http://localhost:8080/actuator/health'
+        HEALTHCHECK_ATTEMPTS = '30'
+        HEALTHCHECK_INTERVAL_SECONDS = '2'
     }
 
     stages {
@@ -129,6 +132,29 @@ pipeline {
                     docker ps --filter "name=generated-app"
                 '''
              }
+        }
+
+        stage('Health check') {
+            steps {
+                sh '''
+                    echo "Checking application health at $HEALTHCHECK_URL..."
+
+                    for i in $(seq 1 "$HEALTHCHECK_ATTEMPTS"); do
+                        if curl --fail --silent --show-error --output /dev/null "$HEALTHCHECK_URL"; then
+                            echo "Application health check passed."
+                            exit 0
+                        fi
+
+                        echo "Health check attempt $i/$HEALTHCHECK_ATTEMPTS failed; retrying..."
+                        sleep "$HEALTHCHECK_INTERVAL_SECONDS"
+                    done
+
+                    echo "Application health check failed."
+                    docker logs generated-app
+                    exit 1
+                '''
+            }
+        }
 
         stage('Promote stable version and cleanup') {
             steps {
@@ -154,32 +180,7 @@ pipeline {
                 '''
             }
         }
-        }
-
-        stage('Health check') {
-            steps {
-                sh '''
-                     echo "Waiting for application to start..."
-
-                    for i in $(seq 1 30); do
-                        if curl -fsS http://localhost:8080/api/students > /dev/null; then
-                            echo "Application is healthy."
-                            exit 0
-                        fi
-
-                        echo "Waiting for application... attempt $i/30"
-                        sleep 2
-                    done
-
-                    echo "Application failed health check."
-                    docker logs generated-app
-                    exit 1
-                 '''
-                 }
-        }
-
-
-}
+    }
 
     post {
         always {

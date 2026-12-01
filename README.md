@@ -21,6 +21,19 @@ python generator/generate.py artifacts/model.yaml ../generated-app-repo
 Project artifacts -> Code generator -> Generated app repo -> Build/Test/Docker/Deploy
 ```
 
+## Standard healthchecku
+
+Każda generowana aplikacja Spring Boot udostępnia endpoint `GET /actuator/health`.
+Jenkins uruchamia kontener, odpytuje ten endpoint do 30 razy co 2 sekundy i uznaje
+wdrożenie za udane wyłącznie po otrzymaniu odpowiedzi HTTP 2xx. Promocja obrazu
+do `generated-app:stable` następuje dopiero po pozytywnym healthchecku; po
+przekroczeniu limitu prób pipeline kończy się statusem FAILURE i wypisuje logi
+kontenera.
+
+Adres endpointu oraz parametry oczekiwania są zebrane w zmiennych środowiskowych
+Jenkins: `HEALTHCHECK_URL`, `HEALTHCHECK_ATTEMPTS` i
+`HEALTHCHECK_INTERVAL_SECONDS`.
+
 ## Polityka retencji środowiska
 
 Pipeline oznacza obrazy etykietą `com.example.project=generated-app` i nadaje im
