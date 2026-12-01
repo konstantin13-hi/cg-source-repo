@@ -16,7 +16,32 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                sh 'docker build -t generated-app:latest .'
+                sh '''
+                    docker build \
+                        --label com.example.project=generated-app \
+                        --label com.example.build=${BUILD_NUMBER} \
+                        -t generated-app:${BUILD_NUMBER} .
+                '''
+            }
+        }
+
+        stage('Promote stable version and cleanup') {
+            steps {
+                sh '''
+                    docker tag generated-app:${BUILD_NUMBER} generated-app:stable
+
+                    docker image ls generated-app --format '{{.Tag}}' \
+                        | grep -E '^[0-9]+$' \
+                        | sort -nr \
+                        | tail -n +4 \
+                        | while read tag; do
+                            docker rmi "generated-app:${tag}" || true
+                          done
+
+                    docker image prune -f --filter label=com.example.project=generated-app
+                    docker container prune -f --filter label=com.example.project=generated-app
+                '''
+                deleteDir()
             }
         }
     }

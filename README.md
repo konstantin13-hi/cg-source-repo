@@ -20,3 +20,21 @@ python generator/generate.py artifacts/model.yaml ../generated-app-repo
 ```text
 Project artifacts -> Code generator -> Generated app repo -> Build/Test/Docker/Deploy
 ```
+
+## Polityka retencji środowiska
+
+Pipeline oznacza obrazy etykietą `com.example.project=generated-app` i nadaje im
+tag odpowiadający numerowi buildu, np. `generated-app:42`. Po pomyślnym health
+checku obraz jest promowany do `generated-app:stable`.
+
+Zachowywane są trzy najnowsze obrazy wersjonowane. Starsze obrazy, dangling
+images oraz zatrzymane kontenery oznaczone etykietą projektu są automatycznie
+usuwane. Katalog wygenerowanego repozytorium i lokalne środowisko `.venv` są
+usuwane po każdym uruchomieniu pipeline’u, również po błędzie.
+
+Do działania cleanupu agent Jenkins musi mieć dostęp do Docker Daemon. Retencja
+jest lokalna dla agenta, dlatego przy wielu agentach należy kierować job na ten
+sam host albo zastosować wspólny registry i jego politykę retencji.
+
+Rollback do jednej z zachowanych wersji można wykonać, uruchamiając kontener z
+konkretnym tagiem, np. `generated-app:41`, zamiast z tagiem `stable`.

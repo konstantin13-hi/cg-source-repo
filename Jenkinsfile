@@ -101,7 +101,10 @@ pipeline {
             steps {
                  dir("${GENERATED_REPO_DIR}") {
                      sh '''
-                       docker build -t generated-app:${BUILD_NUMBER} .
+                       docker build \
+                         --label com.example.project=generated-app \
+                         --label com.example.build=${BUILD_NUMBER} \
+                         -t generated-app:${BUILD_NUMBER} .
                        docker images generated-app
                      '''
                     }
@@ -115,12 +118,42 @@ pipeline {
                     docker rm -f generated-app || true
 
                     echo "Starting generated-app:${BUILD_NUMBER}..."
-                    docker run -d --name generated-app -p 8080:8080 --restart unless-stopped generated-app:${BUILD_NUMBER}
+                    docker run -d \
+                        --name generated-app \
+                        --label com.example.project=generated-app \
+                        -p 8080:8080 \
+                        --restart unless-stopped \
+                        generated-app:${BUILD_NUMBER}
 
                     echo "Application container started."
                     docker ps --filter "name=generated-app"
                 '''
              }
+
+        stage('Promote stable version and cleanup') {
+            steps {
+                sh '''
+                    echo "Promoting generated-app:${BUILD_NUMBER} as the current stable version..."
+                    docker tag generated-app:${BUILD_NUMBER} generated-app:stable
+
+                    echo "Removing generated-app images older than the 3 latest stable builds..."
+                    docker image ls generated-app --format '{{.Tag}}' \
+                        | grep -E '^[0-9]+$' \
+                        | sort -nr \
+                        | tail -n +4 \
+                        | while read tag; do
+                            docker rmi "generated-app:${tag}" || true
+                          done
+
+                    echo "Removing dangling generated-app images and stopped containers..."
+                    docker image prune -f --filter label=com.example.project=generated-app
+                    docker container prune -f --filter label=com.example.project=generated-app
+
+                    echo "Removing generated workspace artifacts..."
+                    rm -rf "$GENERATED_REPO_DIR" .venv
+                '''
+            }
+        }
         }
 
         stage('Health check') {
@@ -149,6 +182,14 @@ pipeline {
 }
 
     post {
+        always {
+            sh '''
+                rm -rf "$GENERATED_REPO_DIR" .venv
+                docker image prune -f --filter label=com.example.project=generated-app || true
+                docker container prune -f --filter label=com.example.project=generated-app || true
+            '''
+        }
+
         success {
             echo 'CG/CI/CD pipeline completed successfully.'
         }
