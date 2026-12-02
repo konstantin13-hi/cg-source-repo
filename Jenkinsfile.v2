@@ -86,6 +86,16 @@ pipeline {
             }
         }
 
+
+        stage('Evaluate generation conformance') {
+            steps {
+                sh '''
+                    .venv/bin/python evaluation/evaluate_generation.py \
+                        "$MODEL_PATH" "$GENERATED_DIR"
+                '''
+            }
+        }
+
         stage('Build and test') {
             steps {
                 dir("${GENERATED_DIR}") {
