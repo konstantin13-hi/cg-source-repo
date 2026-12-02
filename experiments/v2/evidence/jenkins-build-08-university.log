@@ -1,0 +1,304 @@
+Started by user Konstantsin
+Obtained Jenkinsfile.v2 from git git@github.com:konstantin13-hi/cg-source-repo.git
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/lib/jenkins/workspace/cg-cicd-v2
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] deleteDir
+[Pipeline] checkout
+[2026-12-02T01:23:48.051Z] Selected Git installation does not exist. Using Default
+[2026-12-02T01:23:48.051Z] The recommended git tool is: NONE
+[2026-12-02T01:23:48.051Z] No credentials specified
+[2026-12-02T01:23:48.052Z] Cloning the remote Git repository
+[2026-12-02T01:23:48.052Z] Cloning repository git@github.com:konstantin13-hi/cg-source-repo.git
+[2026-12-02T01:23:48.052Z]  > git init /var/lib/jenkins/workspace/cg-cicd-v2 # timeout=10
+[2026-12-02T01:23:48.064Z] Fetching upstream changes from git@github.com:konstantin13-hi/cg-source-repo.git
+[2026-12-02T01:23:48.064Z]  > git --version # timeout=10
+[2026-12-02T01:23:48.069Z]  > git --version # 'git version 2.43.0'
+[2026-12-02T01:23:48.069Z]  > git fetch --tags --force --progress -- git@github.com:konstantin13-hi/cg-source-repo.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+[2026-12-02T01:23:50.222Z]  > git config remote.origin.url git@github.com:konstantin13-hi/cg-source-repo.git # timeout=10
+[2026-12-02T01:23:50.228Z]  > git config --add remote.origin.fetch +refs/heads/*:refs/remotes/origin/* # timeout=10
+[2026-12-02T01:23:50.236Z] Avoid second fetch
+[2026-12-02T01:23:50.236Z]  > git rev-parse refs/remotes/origin/develop/v2^{commit} # timeout=10
+[2026-12-02T01:23:50.242Z] Checking out Revision b2dd68774e66eed64e17b6b60c39148ce878fd84 (refs/remotes/origin/develop/v2)
+[2026-12-02T01:23:50.243Z]  > git config core.sparsecheckout # timeout=10
+[2026-12-02T01:23:50.248Z]  > git checkout -f b2dd68774e66eed64e17b6b60c39148ce878fd84 # timeout=10
+[2026-12-02T01:23:50.262Z] Commit message: "feat: integrate Docker build and Ansible deployment"
+[2026-12-02T01:23:50.263Z]  > git rev-list --no-walk b2dd68774e66eed64e17b6b60c39148ce878fd84 # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Configure application)
+[Pipeline] script
+[Pipeline] {
+[Pipeline] echo
+[2026-12-02T01:23:50.609Z] Image: cg-university:8
+[Pipeline] echo
+[2026-12-02T01:23:50.640Z] Deployment port: 8083
+[Pipeline] echo
+[2026-12-02T01:23:50.670Z] Application: university
+[Pipeline] echo
+[2026-12-02T01:23:50.698Z] Model: artifacts/model.yaml
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Setup Python environment)
+[Pipeline] sh
+[2026-12-02T01:23:51.212Z] + python3 -m venv .venv
+[2026-12-02T01:23:56.409Z] + .venv/bin/python -m pip install -r requirements.txt
+[2026-12-02T01:23:56.409Z] Collecting PyYAML==6.0.2 (from -r requirements.txt (line 1))
+[2026-12-02T01:23:56.409Z]   Using cached PyYAML-6.0.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (2.1 kB)
+[2026-12-02T01:23:56.409Z] Collecting Jinja2==3.1.4 (from -r requirements.txt (line 2))
+[2026-12-02T01:23:56.409Z]   Using cached jinja2-3.1.4-py3-none-any.whl.metadata (2.6 kB)
+[2026-12-02T01:23:56.409Z] Collecting MarkupSafe>=2.0 (from Jinja2==3.1.4->-r requirements.txt (line 2))
+[2026-12-02T01:23:56.409Z]   Using cached markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+[2026-12-02T01:23:56.409Z] Using cached PyYAML-6.0.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (767 kB)
+[2026-12-02T01:23:56.409Z] Using cached jinja2-3.1.4-py3-none-any.whl (133 kB)
+[2026-12-02T01:23:56.409Z] Using cached markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (22 kB)
+[2026-12-02T01:23:56.660Z] Installing collected packages: PyYAML, MarkupSafe, Jinja2
+[2026-12-02T01:23:56.911Z] Successfully installed Jinja2-3.1.4 MarkupSafe-3.0.4 PyYAML-6.0.2
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Validate design artifacts)
+[Pipeline] sh
+[2026-12-02T01:23:57.359Z] + .venv/bin/python generator/validate_model.py artifacts/model.yaml
+[2026-12-02T01:23:57.359Z] Model validation passed.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Generate application)
+[Pipeline] sh
+[2026-12-02T01:23:57.799Z] + mkdir -p generated-output
+[2026-12-02T01:23:57.799Z] + .venv/bin/python generator/generate.py artifacts/model.yaml generated-output
+[2026-12-02T01:23:57.799Z] Generated application in: generated-output
+[2026-12-02T01:23:57.799Z] + find generated-output -type f
+[2026-12-02T01:23:57.799Z] + sort
+[2026-12-02T01:23:57.799Z] generated-output/Dockerfile
+[2026-12-02T01:23:57.799Z] generated-output/Jenkinsfile
+[2026-12-02T01:23:57.799Z] generated-output/pom.xml
+[2026-12-02T01:23:57.799Z] generated-output/README.md
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/Application.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/controller/CourseController.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/controller/StudentController.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/controller/TeacherController.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/entity/Course.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/entity/Student.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/entity/Teacher.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/repository/CourseRepository.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/repository/StudentRepository.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/repository/TeacherRepository.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/service/CourseService.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/service/StudentService.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/java/com/example/university/service/TeacherService.java
+[2026-12-02T01:23:57.799Z] generated-output/src/main/resources/application.properties
+[2026-12-02T01:23:57.799Z] generated-output/src/test/java/com/example/university/ApplicationTests.java
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Verify generated application)
+[Pipeline] dir
+[2026-12-02T01:23:57.965Z] Running in /var/lib/jenkins/workspace/cg-cicd-v2/generated-output
+[Pipeline] {
+[Pipeline] sh
+[2026-12-02T01:23:58.276Z] + test -f pom.xml
+[2026-12-02T01:23:58.276Z] + test -f Dockerfile
+[2026-12-02T01:23:58.276Z] + test -d src/main/java
+[2026-12-02T01:23:58.276Z] + test -d src/test/java
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Evaluate generation conformance)
+[Pipeline] sh
+[2026-12-02T01:23:58.783Z] + .venv/bin/python evaluation/evaluate_generation.py artifacts/model.yaml generated-output
+[2026-12-02T01:23:58.783Z] Application: UniversityDemo
+[2026-12-02T01:23:58.783Z] Total checks: 50
+[2026-12-02T01:23:58.783Z] Passed: 50
+[2026-12-02T01:23:58.783Z] Failed: 0
+[2026-12-02T01:23:58.783Z] Conformance: 100.0%
+[2026-12-02T01:23:58.783Z] Status: SUCCESS
+[2026-12-02T01:23:58.783Z] Report: generated-output/generation-report.json
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build and test)
+[Pipeline] dir
+[2026-12-02T01:23:58.962Z] Running in /var/lib/jenkins/workspace/cg-cicd-v2/generated-output
+[Pipeline] {
+[Pipeline] sh
+[2026-12-02T01:23:59.283Z] + mvn -B clean verify
+[2026-12-02T01:24:00.627Z] [INFO] Scanning for projects...
+[2026-12-02T01:24:01.178Z] [INFO] 
+[2026-12-02T01:24:01.178Z] [INFO] ---------------< com.example.university:universitydemo >----------------
+[2026-12-02T01:24:01.178Z] [INFO] Building universitydemo 0.0.1-SNAPSHOT
+[2026-12-02T01:24:01.178Z] [INFO] --------------------------------[ jar ]---------------------------------
+[2026-12-02T01:24:01.729Z] [INFO] 
+[2026-12-02T01:24:01.729Z] [INFO] --- maven-clean-plugin:3.3.2:clean (default-clean) @ universitydemo ---
+[2026-12-02T01:24:01.729Z] [INFO] 
+[2026-12-02T01:24:01.729Z] [INFO] --- maven-resources-plugin:3.3.1:resources (default-resources) @ universitydemo ---
+[2026-12-02T01:24:01.730Z] [INFO] Copying 1 resource from src/main/resources to target/classes
+[2026-12-02T01:24:01.730Z] [INFO] Copying 0 resource from src/main/resources to target/classes
+[2026-12-02T01:24:01.730Z] [INFO] 
+[2026-12-02T01:24:01.730Z] [INFO] --- maven-compiler-plugin:3.13.0:compile (default-compile) @ universitydemo ---
+[2026-12-02T01:24:01.980Z] [INFO] Recompiling the module because of changed source code.
+[2026-12-02T01:24:01.980Z] [INFO] Compiling 13 source files with javac [debug parameters release 17] to target/classes
+[2026-12-02T01:24:03.324Z] [INFO] 
+[2026-12-02T01:24:03.324Z] [INFO] --- maven-resources-plugin:3.3.1:testResources (default-testResources) @ universitydemo ---
+[2026-12-02T01:24:03.324Z] [INFO] skip non existing resourceDirectory /var/lib/jenkins/workspace/cg-cicd-v2/generated-output/src/test/resources
+[2026-12-02T01:24:03.324Z] [INFO] 
+[2026-12-02T01:24:03.324Z] [INFO] --- maven-compiler-plugin:3.13.0:testCompile (default-testCompile) @ universitydemo ---
+[2026-12-02T01:24:03.324Z] [INFO] Recompiling the module because of changed dependency.
+[2026-12-02T01:24:03.324Z] [INFO] Compiling 1 source file with javac [debug parameters release 17] to target/test-classes
+[2026-12-02T01:24:03.575Z] [INFO] 
+[2026-12-02T01:24:03.575Z] [INFO] --- maven-surefire-plugin:3.2.5:test (default-test) @ universitydemo ---
+[2026-12-02T01:24:03.826Z] [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[2026-12-02T01:24:03.826Z] [INFO] 
+[2026-12-02T01:24:03.826Z] [INFO] -------------------------------------------------------
+[2026-12-02T01:24:03.826Z] [INFO]  T E S T S
+[2026-12-02T01:24:03.826Z] [INFO] -------------------------------------------------------
+[2026-12-02T01:24:04.738Z] [INFO] Running com.example.university.ApplicationTests
+[2026-12-02T01:24:04.988Z] 01:24:04.676 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.example.university.ApplicationTests]: ApplicationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+[2026-12-02T01:24:04.988Z] 01:24:04.798 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.example.university.Application for test class com.example.university.ApplicationTests
+[2026-12-02T01:24:05.539Z] 
+[2026-12-02T01:24:05.539Z]   .   ____          _            __ _ _
+[2026-12-02T01:24:05.539Z]  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+[2026-12-02T01:24:05.539Z] ( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+[2026-12-02T01:24:05.539Z]  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+[2026-12-02T01:24:05.539Z]   '  |____| .__|_| |_|_| |_\__, | / / / /
+[2026-12-02T01:24:05.539Z]  =========|_|==============|___/=/_/_/_/
+[2026-12-02T01:24:05.539Z] 
+[2026-12-02T01:24:05.539Z]  :: Spring Boot ::                (v3.3.4)
+[2026-12-02T01:24:05.539Z] 
+[2026-12-02T01:24:05.539Z] 2026-12-02T01:24:05.326Z  INFO 395185 --- [UniversityDemo] [           main] c.example.university.ApplicationTests    : Starting ApplicationTests using Java 21.0.13.1 with PID 395185 (started by jenkins in /var/lib/jenkins/workspace/cg-cicd-v2/generated-output)
+[2026-12-02T01:24:05.539Z] 2026-12-02T01:24:05.328Z  INFO 395185 --- [UniversityDemo] [           main] c.example.university.ApplicationTests    : No active profile set, falling back to 1 default profile: "default"
+[2026-12-02T01:24:06.451Z] 2026-12-02T01:24:06.165Z  INFO 395185 --- [UniversityDemo] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+[2026-12-02T01:24:06.451Z] 2026-12-02T01:24:06.238Z  INFO 395185 --- [UniversityDemo] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 63 ms. Found 3 JPA repository interfaces.
+[2026-12-02T01:24:07.002Z] 2026-12-02T01:24:06.857Z  INFO 395185 --- [UniversityDemo] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+[2026-12-02T01:24:07.002Z] 2026-12-02T01:24:06.929Z  INFO 395185 --- [UniversityDemo] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.5.3.Final
+[2026-12-02T01:24:07.253Z] 2026-12-02T01:24:06.974Z  INFO 395185 --- [UniversityDemo] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+[2026-12-02T01:24:07.504Z] 2026-12-02T01:24:07.395Z  INFO 395185 --- [UniversityDemo] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+[2026-12-02T01:24:07.504Z] 2026-12-02T01:24:07.440Z  INFO 395185 --- [UniversityDemo] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+[2026-12-02T01:24:08.055Z] 2026-12-02T01:24:07.673Z  INFO 395185 --- [UniversityDemo] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:cgdb user=SA
+[2026-12-02T01:24:08.055Z] 2026-12-02T01:24:07.675Z  INFO 395185 --- [UniversityDemo] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+[2026-12-02T01:24:08.966Z] 2026-12-02T01:24:08.824Z  INFO 395185 --- [UniversityDemo] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+[2026-12-02T01:24:08.966Z] 2026-12-02T01:24:08.903Z  INFO 395185 --- [UniversityDemo] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+[2026-12-02T01:24:09.878Z] 2026-12-02T01:24:09.503Z  WARN 395185 --- [UniversityDemo] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+[2026-12-02T01:24:10.129Z] 2026-12-02T01:24:09.936Z  INFO 395185 --- [UniversityDemo] [           main] o.s.b.a.h2.H2ConsoleAutoConfiguration    : H2 console available at '/h2-console'. Database available at 'jdbc:h2:mem:cgdb'
+[2026-12-02T01:24:10.129Z] 2026-12-02T01:24:10.013Z  INFO 395185 --- [UniversityDemo] [           main] c.example.university.ApplicationTests    : Started ApplicationTests in 5.049 seconds (process running for 6.173)
+[2026-12-02T01:24:10.380Z] WARNING: A Java agent has been loaded dynamically (/var/lib/jenkins/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.19/byte-buddy-agent-1.14.19.jar)
+[2026-12-02T01:24:10.380Z] WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+[2026-12-02T01:24:10.380Z] WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+[2026-12-02T01:24:10.380Z] WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[2026-12-02T01:24:10.380Z] OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[2026-12-02T01:24:10.630Z] [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.120 s -- in com.example.university.ApplicationTests
+[2026-12-02T01:24:10.881Z] [INFO] 
+[2026-12-02T01:24:10.881Z] [INFO] Results:
+[2026-12-02T01:24:10.881Z] [INFO] 
+[2026-12-02T01:24:10.881Z] [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[2026-12-02T01:24:10.881Z] [INFO] 
+[2026-12-02T01:24:10.881Z] [INFO] 
+[2026-12-02T01:24:10.881Z] [INFO] --- maven-jar-plugin:3.4.2:jar (default-jar) @ universitydemo ---
+[2026-12-02T01:24:11.132Z] [INFO] Building jar: /var/lib/jenkins/workspace/cg-cicd-v2/generated-output/target/universitydemo-0.0.1-SNAPSHOT.jar
+[2026-12-02T01:24:11.132Z] [INFO] 
+[2026-12-02T01:24:11.132Z] [INFO] --- spring-boot-maven-plugin:3.3.4:repackage (repackage) @ universitydemo ---
+[2026-12-02T01:24:11.683Z] [INFO] Replacing main artifact /var/lib/jenkins/workspace/cg-cicd-v2/generated-output/target/universitydemo-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[2026-12-02T01:24:11.683Z] [INFO] The original artifact has been renamed to /var/lib/jenkins/workspace/cg-cicd-v2/generated-output/target/universitydemo-0.0.1-SNAPSHOT.jar.original
+[2026-12-02T01:24:11.683Z] [INFO] ------------------------------------------------------------------------
+[2026-12-02T01:24:11.683Z] [INFO] BUILD SUCCESS
+[2026-12-02T01:24:11.683Z] [INFO] ------------------------------------------------------------------------
+[2026-12-02T01:24:11.683Z] [INFO] Total time:  11.019 s
+[2026-12-02T01:24:11.683Z] [INFO] Finished at: 2026-12-02T01:24:11Z
+[2026-12-02T01:24:11.683Z] [INFO] ------------------------------------------------------------------------
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build Docker image)
+[Pipeline] dir
+[2026-12-02T01:24:11.955Z] Running in /var/lib/jenkins/workspace/cg-cicd-v2/generated-output
+[Pipeline] {
+[Pipeline] sh
+[2026-12-02T01:24:12.269Z] + docker build -t cg-university:8 .
+[2026-12-02T01:24:12.269Z] DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+[2026-12-02T01:24:12.269Z]             Install the buildx component to build images with BuildKit:
+[2026-12-02T01:24:12.269Z]             https://docs.docker.com/go/buildx/
+[2026-12-02T01:24:12.269Z] 
+[2026-12-02T01:24:12.520Z] Sending build context to Docker daemon  49.06MB
+[2026-12-02T01:24:12.520Z] 
+[2026-12-02T01:24:12.520Z] Step 1/5 : FROM eclipse-temurin:17-jdk
+[2026-12-02T01:24:12.520Z]  ---> fe947d993c32
+[2026-12-02T01:24:12.520Z] Step 2/5 : WORKDIR /app
+[2026-12-02T01:24:12.520Z]  ---> Using cache
+[2026-12-02T01:24:12.520Z]  ---> 9b94e9c9efaa
+[2026-12-02T01:24:12.520Z] Step 3/5 : COPY target/*.jar app.jar
+[2026-12-02T01:24:20.547Z]  ---> 00a71f60d338
+[2026-12-02T01:24:20.547Z] Step 4/5 : EXPOSE 8080
+[2026-12-02T01:24:20.547Z]  ---> Running in 5f9451529fc6
+[2026-12-02T01:24:21.891Z]  ---> Removed intermediate container 5f9451529fc6
+[2026-12-02T01:24:21.891Z]  ---> ba29fe635e45
+[2026-12-02T01:24:21.891Z] Step 5/5 : ENTRYPOINT ["java", "-jar", "app.jar"]
+[2026-12-02T01:24:21.891Z]  ---> Running in 8f24ddb2a27c
+[2026-12-02T01:24:24.375Z]  ---> Removed intermediate container 8f24ddb2a27c
+[2026-12-02T01:24:24.375Z]  ---> 8a12193dd5fe
+[2026-12-02T01:24:24.375Z] Successfully built 8a12193dd5fe
+[2026-12-02T01:24:24.375Z] Successfully tagged cg-university:8
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Deploy with Ansible)
+[Pipeline] dir
+[2026-12-02T01:24:24.622Z] Running in /var/lib/jenkins/workspace/cg-cicd-v2/ansible
+[Pipeline] {
+[Pipeline] sh
+[2026-12-02T01:24:24.939Z] + ansible-playbook playbooks/deploy.yml -e app_name=university -e image_tag=cg-university:8 -e app_port=8083
+[2026-12-02T01:24:25.851Z] 
+[2026-12-02T01:24:25.851Z] PLAY [Deploy generated application] ********************************************
+[2026-12-02T01:24:25.851Z] 
+[2026-12-02T01:24:25.851Z] TASK [Validate deployment parameters] ******************************************
+[2026-12-02T01:24:25.851Z] ok: [localhost] => {
+[2026-12-02T01:24:25.851Z]     "changed": false,
+[2026-12-02T01:24:25.851Z]     "msg": "All assertions passed"
+[2026-12-02T01:24:25.851Z] }
+[2026-12-02T01:24:25.851Z] 
+[2026-12-02T01:24:25.851Z] TASK [Deploy application container] ********************************************
+[2026-12-02T01:24:27.195Z] changed: [localhost]
+[2026-12-02T01:24:27.195Z] 
+[2026-12-02T01:24:27.195Z] PLAY RECAP *********************************************************************
+[2026-12-02T01:24:27.195Z] localhost                  : ok=2    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+[2026-12-02T01:24:27.195Z] 
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] junit
+[2026-12-02T01:24:27.463Z] Recording test results
+[2026-12-02T01:24:27.482Z] [Checks API] No suitable checks publisher found.
+[Pipeline] archiveArtifacts
+[2026-12-02T01:24:27.527Z] Archiving artifacts
+[Pipeline] echo
+[2026-12-02T01:24:27.588Z] Application generated and verified successfully.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

@@ -1,0 +1,304 @@
+Started by user Konstantsin
+Obtained Jenkinsfile.v2 from git git@github.com:konstantin13-hi/cg-source-repo.git
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/lib/jenkins/workspace/cg-cicd-v2
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] deleteDir
+[Pipeline] checkout
+[2026-12-02T01:18:49.631Z] Selected Git installation does not exist. Using Default
+[2026-12-02T01:18:49.631Z] The recommended git tool is: NONE
+[2026-12-02T01:18:49.631Z] No credentials specified
+[2026-12-02T01:18:49.632Z] Cloning the remote Git repository
+[2026-12-02T01:18:49.632Z] Cloning repository git@github.com:konstantin13-hi/cg-source-repo.git
+[2026-12-02T01:18:49.632Z]  > git init /var/lib/jenkins/workspace/cg-cicd-v2 # timeout=10
+[2026-12-02T01:18:49.642Z] Fetching upstream changes from git@github.com:konstantin13-hi/cg-source-repo.git
+[2026-12-02T01:18:49.642Z]  > git --version # timeout=10
+[2026-12-02T01:18:49.649Z]  > git --version # 'git version 2.43.0'
+[2026-12-02T01:18:49.649Z]  > git fetch --tags --force --progress -- git@github.com:konstantin13-hi/cg-source-repo.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+[2026-12-02T01:18:51.400Z]  > git config remote.origin.url git@github.com:konstantin13-hi/cg-source-repo.git # timeout=10
+[2026-12-02T01:18:51.405Z]  > git config --add remote.origin.fetch +refs/heads/*:refs/remotes/origin/* # timeout=10
+[2026-12-02T01:18:51.414Z] Avoid second fetch
+[2026-12-02T01:18:51.415Z]  > git rev-parse refs/remotes/origin/develop/v2^{commit} # timeout=10
+[2026-12-02T01:18:51.420Z] Checking out Revision b2dd68774e66eed64e17b6b60c39148ce878fd84 (refs/remotes/origin/develop/v2)
+[2026-12-02T01:18:51.420Z]  > git config core.sparsecheckout # timeout=10
+[2026-12-02T01:18:51.425Z]  > git checkout -f b2dd68774e66eed64e17b6b60c39148ce878fd84 # timeout=10
+[2026-12-02T01:18:51.440Z] Commit message: "feat: integrate Docker build and Ansible deployment"
+[2026-12-02T01:18:51.441Z]  > git rev-list --no-walk d13896e7319042103696e70a6c023e80cd0ba1bc # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Configure application)
+[Pipeline] script
+[Pipeline] {
+[Pipeline] echo
+[2026-12-02T01:18:51.794Z] Image: cg-clinic:7
+[Pipeline] echo
+[2026-12-02T01:18:51.820Z] Deployment port: 8082
+[Pipeline] echo
+[2026-12-02T01:18:51.846Z] Application: clinic
+[Pipeline] echo
+[2026-12-02T01:18:51.875Z] Model: experiments/baseline/clinic/artifacts/model.yaml
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Setup Python environment)
+[Pipeline] sh
+[2026-12-02T01:18:52.384Z] + python3 -m venv .venv
+[2026-12-02T01:18:57.580Z] + .venv/bin/python -m pip install -r requirements.txt
+[2026-12-02T01:18:57.580Z] Collecting PyYAML==6.0.2 (from -r requirements.txt (line 1))
+[2026-12-02T01:18:57.580Z]   Using cached PyYAML-6.0.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (2.1 kB)
+[2026-12-02T01:18:57.831Z] Collecting Jinja2==3.1.4 (from -r requirements.txt (line 2))
+[2026-12-02T01:18:57.831Z]   Using cached jinja2-3.1.4-py3-none-any.whl.metadata (2.6 kB)
+[2026-12-02T01:18:57.831Z] Collecting MarkupSafe>=2.0 (from Jinja2==3.1.4->-r requirements.txt (line 2))
+[2026-12-02T01:18:57.831Z]   Using cached markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+[2026-12-02T01:18:57.831Z] Using cached PyYAML-6.0.2-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (767 kB)
+[2026-12-02T01:18:57.831Z] Using cached jinja2-3.1.4-py3-none-any.whl (133 kB)
+[2026-12-02T01:18:57.831Z] Using cached markupsafe-3.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (22 kB)
+[2026-12-02T01:18:57.831Z] Installing collected packages: PyYAML, MarkupSafe, Jinja2
+[2026-12-02T01:18:58.082Z] Successfully installed Jinja2-3.1.4 MarkupSafe-3.0.4 PyYAML-6.0.2
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Validate design artifacts)
+[Pipeline] sh
+[2026-12-02T01:18:58.768Z] + .venv/bin/python generator/validate_model.py experiments/baseline/clinic/artifacts/model.yaml
+[2026-12-02T01:18:58.768Z] Model validation passed.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Generate application)
+[Pipeline] sh
+[2026-12-02T01:18:59.207Z] + mkdir -p generated-output
+[2026-12-02T01:18:59.207Z] + .venv/bin/python generator/generate.py experiments/baseline/clinic/artifacts/model.yaml generated-output
+[2026-12-02T01:18:59.207Z] Generated application in: generated-output
+[2026-12-02T01:18:59.207Z] + find generated-output -type f
+[2026-12-02T01:18:59.207Z] + sort
+[2026-12-02T01:18:59.207Z] generated-output/Dockerfile
+[2026-12-02T01:18:59.207Z] generated-output/Jenkinsfile
+[2026-12-02T01:18:59.207Z] generated-output/pom.xml
+[2026-12-02T01:18:59.207Z] generated-output/README.md
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/Application.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/controller/AppointmentController.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/controller/DoctorController.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/controller/PatientController.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/entity/Appointment.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/entity/Doctor.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/entity/Patient.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/repository/AppointmentRepository.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/repository/DoctorRepository.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/repository/PatientRepository.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/service/AppointmentService.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/service/DoctorService.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/java/com/example/clinic/service/PatientService.java
+[2026-12-02T01:18:59.207Z] generated-output/src/main/resources/application.properties
+[2026-12-02T01:18:59.207Z] generated-output/src/test/java/com/example/clinic/ApplicationTests.java
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Verify generated application)
+[Pipeline] dir
+[2026-12-02T01:18:59.401Z] Running in /var/lib/jenkins/workspace/cg-cicd-v2/generated-output
+[Pipeline] {
+[Pipeline] sh
+[2026-12-02T01:18:59.719Z] + test -f pom.xml
+[2026-12-02T01:18:59.720Z] + test -f Dockerfile
+[2026-12-02T01:18:59.720Z] + test -d src/main/java
+[2026-12-02T01:18:59.720Z] + test -d src/test/java
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Evaluate generation conformance)
+[Pipeline] sh
+[2026-12-02T01:19:00.227Z] + .venv/bin/python evaluation/evaluate_generation.py experiments/baseline/clinic/artifacts/model.yaml generated-output
+[2026-12-02T01:19:00.227Z] Application: Clinic
+[2026-12-02T01:19:00.227Z] Total checks: 49
+[2026-12-02T01:19:00.227Z] Passed: 49
+[2026-12-02T01:19:00.227Z] Failed: 0
+[2026-12-02T01:19:00.227Z] Conformance: 100.0%
+[2026-12-02T01:19:00.227Z] Status: SUCCESS
+[2026-12-02T01:19:00.227Z] Report: generated-output/generation-report.json
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build and test)
+[Pipeline] dir
+[2026-12-02T01:19:00.415Z] Running in /var/lib/jenkins/workspace/cg-cicd-v2/generated-output
+[Pipeline] {
+[Pipeline] sh
+[2026-12-02T01:19:00.734Z] + mvn -B clean verify
+[2026-12-02T01:19:02.078Z] [INFO] Scanning for projects...
+[2026-12-02T01:19:02.629Z] [INFO] 
+[2026-12-02T01:19:02.630Z] [INFO] ---------------------< com.example.clinic:clinic >----------------------
+[2026-12-02T01:19:02.630Z] [INFO] Building clinic 0.0.1-SNAPSHOT
+[2026-12-02T01:19:02.630Z] [INFO] --------------------------------[ jar ]---------------------------------
+[2026-12-02T01:19:03.181Z] [INFO] 
+[2026-12-02T01:19:03.181Z] [INFO] --- maven-clean-plugin:3.3.2:clean (default-clean) @ clinic ---
+[2026-12-02T01:19:03.181Z] [INFO] 
+[2026-12-02T01:19:03.181Z] [INFO] --- maven-resources-plugin:3.3.1:resources (default-resources) @ clinic ---
+[2026-12-02T01:19:03.181Z] [INFO] Copying 1 resource from src/main/resources to target/classes
+[2026-12-02T01:19:03.181Z] [INFO] Copying 0 resource from src/main/resources to target/classes
+[2026-12-02T01:19:03.181Z] [INFO] 
+[2026-12-02T01:19:03.181Z] [INFO] --- maven-compiler-plugin:3.13.0:compile (default-compile) @ clinic ---
+[2026-12-02T01:19:03.432Z] [INFO] Recompiling the module because of changed source code.
+[2026-12-02T01:19:03.432Z] [INFO] Compiling 13 source files with javac [debug parameters release 17] to target/classes
+[2026-12-02T01:19:04.776Z] [INFO] 
+[2026-12-02T01:19:04.776Z] [INFO] --- maven-resources-plugin:3.3.1:testResources (default-testResources) @ clinic ---
+[2026-12-02T01:19:04.776Z] [INFO] skip non existing resourceDirectory /var/lib/jenkins/workspace/cg-cicd-v2/generated-output/src/test/resources
+[2026-12-02T01:19:04.776Z] [INFO] 
+[2026-12-02T01:19:04.776Z] [INFO] --- maven-compiler-plugin:3.13.0:testCompile (default-testCompile) @ clinic ---
+[2026-12-02T01:19:04.776Z] [INFO] Recompiling the module because of changed dependency.
+[2026-12-02T01:19:04.776Z] [INFO] Compiling 1 source file with javac [debug parameters release 17] to target/test-classes
+[2026-12-02T01:19:05.027Z] [INFO] 
+[2026-12-02T01:19:05.027Z] [INFO] --- maven-surefire-plugin:3.2.5:test (default-test) @ clinic ---
+[2026-12-02T01:19:05.278Z] [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[2026-12-02T01:19:05.278Z] [INFO] 
+[2026-12-02T01:19:05.278Z] [INFO] -------------------------------------------------------
+[2026-12-02T01:19:05.278Z] [INFO]  T E S T S
+[2026-12-02T01:19:05.278Z] [INFO] -------------------------------------------------------
+[2026-12-02T01:19:06.190Z] [INFO] Running com.example.clinic.ApplicationTests
+[2026-12-02T01:19:06.440Z] 01:19:06.220 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [com.example.clinic.ApplicationTests]: ApplicationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+[2026-12-02T01:19:06.440Z] 01:19:06.351 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.example.clinic.Application for test class com.example.clinic.ApplicationTests
+[2026-12-02T01:19:06.991Z] 
+[2026-12-02T01:19:06.992Z]   .   ____          _            __ _ _
+[2026-12-02T01:19:06.992Z]  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+[2026-12-02T01:19:06.992Z] ( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+[2026-12-02T01:19:06.992Z]  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+[2026-12-02T01:19:06.992Z]   '  |____| .__|_| |_|_| |_\__, | / / / /
+[2026-12-02T01:19:06.992Z]  =========|_|==============|___/=/_/_/_/
+[2026-12-02T01:19:06.992Z] 
+[2026-12-02T01:19:06.992Z]  :: Spring Boot ::                (v3.3.4)
+[2026-12-02T01:19:06.992Z] 
+[2026-12-02T01:19:06.992Z] 2026-12-02T01:19:06.885Z  INFO 394525 --- [Clinic] [           main] com.example.clinic.ApplicationTests      : Starting ApplicationTests using Java 21.0.13.1 with PID 394525 (started by jenkins in /var/lib/jenkins/workspace/cg-cicd-v2/generated-output)
+[2026-12-02T01:19:06.992Z] 2026-12-02T01:19:06.887Z  INFO 394525 --- [Clinic] [           main] com.example.clinic.ApplicationTests      : No active profile set, falling back to 1 default profile: "default"
+[2026-12-02T01:19:07.903Z] 2026-12-02T01:19:07.733Z  INFO 394525 --- [Clinic] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+[2026-12-02T01:19:07.903Z] 2026-12-02T01:19:07.803Z  INFO 394525 --- [Clinic] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 61 ms. Found 3 JPA repository interfaces.
+[2026-12-02T01:19:08.455Z] 2026-12-02T01:19:08.374Z  INFO 394525 --- [Clinic] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+[2026-12-02T01:19:08.705Z] 2026-12-02T01:19:08.441Z  INFO 394525 --- [Clinic] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.5.3.Final
+[2026-12-02T01:19:08.705Z] 2026-12-02T01:19:08.487Z  INFO 394525 --- [Clinic] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+[2026-12-02T01:19:08.956Z] 2026-12-02T01:19:08.873Z  INFO 394525 --- [Clinic] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+[2026-12-02T01:19:09.207Z] 2026-12-02T01:19:08.912Z  INFO 394525 --- [Clinic] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+[2026-12-02T01:19:09.207Z] 2026-12-02T01:19:09.136Z  INFO 394525 --- [Clinic] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:cgdb user=SA
+[2026-12-02T01:19:09.207Z] 2026-12-02T01:19:09.139Z  INFO 394525 --- [Clinic] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+[2026-12-02T01:19:10.551Z] 2026-12-02T01:19:10.339Z  INFO 394525 --- [Clinic] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+[2026-12-02T01:19:10.551Z] 2026-12-02T01:19:10.424Z  INFO 394525 --- [Clinic] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+[2026-12-02T01:19:11.103Z] 2026-12-02T01:19:11.002Z  WARN 394525 --- [Clinic] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+[2026-12-02T01:19:11.654Z] 2026-12-02T01:19:11.472Z  INFO 394525 --- [Clinic] [           main] o.s.b.a.h2.H2ConsoleAutoConfiguration    : H2 console available at '/h2-console'. Database available at 'jdbc:h2:mem:cgdb'
+[2026-12-02T01:19:11.654Z] 2026-12-02T01:19:11.555Z  INFO 394525 --- [Clinic] [           main] com.example.clinic.ApplicationTests      : Started ApplicationTests in 5.031 seconds (process running for 6.197)
+[2026-12-02T01:19:12.205Z] OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[2026-12-02T01:19:12.205Z] WARNING: A Java agent has been loaded dynamically (/var/lib/jenkins/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.19/byte-buddy-agent-1.14.19.jar)
+[2026-12-02T01:19:12.205Z] WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+[2026-12-02T01:19:12.205Z] WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+[2026-12-02T01:19:12.205Z] WARNING: Dynamic loading of agents will be disallowed by default in a future release
+[2026-12-02T01:19:12.456Z] [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.224 s -- in com.example.clinic.ApplicationTests
+[2026-12-02T01:19:12.456Z] [INFO] 
+[2026-12-02T01:19:12.456Z] [INFO] Results:
+[2026-12-02T01:19:12.456Z] [INFO] 
+[2026-12-02T01:19:12.456Z] [INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[2026-12-02T01:19:12.456Z] [INFO] 
+[2026-12-02T01:19:12.456Z] [INFO] 
+[2026-12-02T01:19:12.456Z] [INFO] --- maven-jar-plugin:3.4.2:jar (default-jar) @ clinic ---
+[2026-12-02T01:19:12.707Z] [INFO] Building jar: /var/lib/jenkins/workspace/cg-cicd-v2/generated-output/target/clinic-0.0.1-SNAPSHOT.jar
+[2026-12-02T01:19:12.958Z] [INFO] 
+[2026-12-02T01:19:12.958Z] [INFO] --- spring-boot-maven-plugin:3.3.4:repackage (repackage) @ clinic ---
+[2026-12-02T01:19:13.509Z] [INFO] Replacing main artifact /var/lib/jenkins/workspace/cg-cicd-v2/generated-output/target/clinic-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[2026-12-02T01:19:13.509Z] [INFO] The original artifact has been renamed to /var/lib/jenkins/workspace/cg-cicd-v2/generated-output/target/clinic-0.0.1-SNAPSHOT.jar.original
+[2026-12-02T01:19:13.509Z] [INFO] ------------------------------------------------------------------------
+[2026-12-02T01:19:13.509Z] [INFO] BUILD SUCCESS
+[2026-12-02T01:19:13.509Z] [INFO] ------------------------------------------------------------------------
+[2026-12-02T01:19:13.509Z] [INFO] Total time:  11.325 s
+[2026-12-02T01:19:13.509Z] [INFO] Finished at: 2026-12-02T01:19:13Z
+[2026-12-02T01:19:13.509Z] [INFO] ------------------------------------------------------------------------
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build Docker image)
+[Pipeline] dir
+[2026-12-02T01:19:13.780Z] Running in /var/lib/jenkins/workspace/cg-cicd-v2/generated-output
+[Pipeline] {
+[Pipeline] sh
+[2026-12-02T01:19:14.103Z] + docker build -t cg-clinic:7 .
+[2026-12-02T01:19:14.103Z] DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+[2026-12-02T01:19:14.103Z]             Install the buildx component to build images with BuildKit:
+[2026-12-02T01:19:14.103Z]             https://docs.docker.com/go/buildx/
+[2026-12-02T01:19:14.103Z] 
+[2026-12-02T01:19:14.354Z] Sending build context to Docker daemon  49.06MB
+[2026-12-02T01:19:14.354Z] 
+[2026-12-02T01:19:14.354Z] Step 1/5 : FROM eclipse-temurin:17-jdk
+[2026-12-02T01:19:14.354Z]  ---> fe947d993c32
+[2026-12-02T01:19:14.354Z] Step 2/5 : WORKDIR /app
+[2026-12-02T01:19:14.605Z]  ---> Using cache
+[2026-12-02T01:19:14.605Z]  ---> 9b94e9c9efaa
+[2026-12-02T01:19:14.605Z] Step 3/5 : COPY target/*.jar app.jar
+[2026-12-02T01:19:22.632Z]  ---> 7b1473458eb8
+[2026-12-02T01:19:22.632Z] Step 4/5 : EXPOSE 8080
+[2026-12-02T01:19:22.632Z]  ---> Running in 7fdb6a5d4a15
+[2026-12-02T01:19:24.495Z]  ---> Removed intermediate container 7fdb6a5d4a15
+[2026-12-02T01:19:24.495Z]  ---> aa56b6218404
+[2026-12-02T01:19:24.495Z] Step 5/5 : ENTRYPOINT ["java", "-jar", "app.jar"]
+[2026-12-02T01:19:24.495Z]  ---> Running in cd4888e9115b
+[2026-12-02T01:19:26.980Z]  ---> Removed intermediate container cd4888e9115b
+[2026-12-02T01:19:26.980Z]  ---> a901bcbbbd63
+[2026-12-02T01:19:26.980Z] Successfully built a901bcbbbd63
+[2026-12-02T01:19:26.980Z] Successfully tagged cg-clinic:7
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Deploy with Ansible)
+[Pipeline] dir
+[2026-12-02T01:19:27.249Z] Running in /var/lib/jenkins/workspace/cg-cicd-v2/ansible
+[Pipeline] {
+[Pipeline] sh
+[2026-12-02T01:19:27.569Z] + ansible-playbook playbooks/deploy.yml -e app_name=clinic -e image_tag=cg-clinic:7 -e app_port=8082
+[2026-12-02T01:19:28.480Z] 
+[2026-12-02T01:19:28.480Z] PLAY [Deploy generated application] ********************************************
+[2026-12-02T01:19:28.480Z] 
+[2026-12-02T01:19:28.480Z] TASK [Validate deployment parameters] ******************************************
+[2026-12-02T01:19:28.480Z] ok: [localhost] => {
+[2026-12-02T01:19:28.480Z]     "changed": false,
+[2026-12-02T01:19:28.480Z]     "msg": "All assertions passed"
+[2026-12-02T01:19:28.480Z] }
+[2026-12-02T01:19:28.480Z] 
+[2026-12-02T01:19:28.480Z] TASK [Deploy application container] ********************************************
+[2026-12-02T01:19:29.826Z] changed: [localhost]
+[2026-12-02T01:19:29.826Z] 
+[2026-12-02T01:19:29.827Z] PLAY RECAP *********************************************************************
+[2026-12-02T01:19:29.827Z] localhost                  : ok=2    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+[2026-12-02T01:19:29.827Z] 
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] junit
+[2026-12-02T01:19:30.325Z] Recording test results
+[2026-12-02T01:19:30.340Z] [Checks API] No suitable checks publisher found.
+[Pipeline] archiveArtifacts
+[2026-12-02T01:19:30.377Z] Archiving artifacts
+[Pipeline] echo
+[2026-12-02T01:19:30.433Z] Application generated and verified successfully.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS
