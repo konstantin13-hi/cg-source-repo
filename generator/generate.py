@@ -79,6 +79,15 @@ def main():
 
     (resources / "application.properties").write_text(env.get_template("application.properties.j2").render(model=model), encoding="utf-8")
     (app_src / "Application.java").write_text(env.get_template("Application.java.j2").render(package=package), encoding="utf-8")
+    config_src = app_src / "config"
+    config_src.mkdir(parents=True, exist_ok=True)
+
+    (config_src / "SecurityHeadersFilter.java").write_text(
+        env.get_template("SecurityHeadersFilter.java.j2").render(
+            package=package
+        ),
+        encoding="utf-8",
+    )
     (test_src / "ApplicationTests.java").write_text(env.get_template("ApplicationTests.java.j2").render(package=package), encoding="utf-8")
 
     for entity_name, entity in model["entities"].items():
