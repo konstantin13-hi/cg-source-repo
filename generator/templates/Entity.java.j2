@@ -3,6 +3,9 @@ package {{ package }}.entity;
 import jakarta.persistence.*;
 import java.util.List;
 import jakarta.validation.constraints.*;
+{% if fields.values() | selectattr("type", "equalto", "Date") | list %}
+import java.time.LocalDate;
+{% endif %}
 
 @Entity
 public class {{ entity_name }} {
