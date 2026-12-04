@@ -1,0 +1,60 @@
+---
+- name: Deploy generated application
+  hosts: deployment
+  gather_facts: false
+  become: false
+
+  tasks:
+    - name: Validate deployment parameters
+      ansible.builtin.assert:
+        that:
+          - app_name is defined
+          - image_tag is defined
+          - app_port is defined
+          - app_name is match('^[a-z][a-z0-9-]*$')
+          - app_port | int >= 1024
+          - app_port | int <= 65535
+
+    - name: Deploy application container
+      community.docker.docker_container:
+        name: "cg-{{ app_name }}"
+        image: "{{ image_tag }}"
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "127.0.0.1:{{ app_port }}:8080"
+        memory: "768m"
+        cpus: 1.0
+
+    - name: Wait for Docker container health
+      community.docker.docker_container_info:
+        name: "cg-{{ app_name }}"
+      register: container_health
+      until: >
+        container_health.exists and
+        container_health.container.State.Running and
+        (container_health.container.State.Health.Status
+         | default('missing')) == 'healthy'
+      retries: 30
+      delay: 5
+
+    - name: Verify application health and readiness
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/actuator/{{ item }}"
+        method: GET
+        status_code: 200
+        return_content: true
+        timeout: 5
+      register: actuator_response
+      until: >
+        actuator_response.status | default(0) == 200 and
+        (actuator_response.json | default({})).get('status') == 'UP'
+      retries: 10
+      delay: 3
+      loop:
+        - health
+        - health/readiness
+
+    - name: Confirm successful deployment
+      ansible.builtin.debug:
+        msg: "Deployment verified: {{ app_name }} ({{ image_tag }})"
