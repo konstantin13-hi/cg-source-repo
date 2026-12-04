@@ -15,46 +15,79 @@
           - app_port | int >= 1024
           - app_port | int <= 65535
 
-    - name: Deploy application container
-      community.docker.docker_container:
-        name: "cg-{{ app_name }}"
-        image: "{{ image_tag }}"
-        state: started
-        restart_policy: unless-stopped
-        published_ports:
-          - "127.0.0.1:{{ app_port }}:8080"
-        memory: "768m"
-        cpus: 1.0
-
-    - name: Wait for Docker container health
+    - name: Inspect previous application container
       community.docker.docker_container_info:
         name: "cg-{{ app_name }}"
-      register: container_health
-      until: >
-        container_health.exists and
-        container_health.container.State.Running and
-        (container_health.container.State.Health.Status
-         | default('missing')) == 'healthy'
-      retries: 30
-      delay: 5
+      register: previous_container
 
-    - name: Verify application health and readiness
-      ansible.builtin.uri:
-        url: "http://127.0.0.1:{{ app_port }}/actuator/{{ item }}"
-        method: GET
-        status_code: 200
-        return_content: true
-        timeout: 5
-      register: actuator_response
-      until: >
-        actuator_response.status | default(0) == 200 and
-        (actuator_response.json | default({})).get('status') == 'UP'
-      retries: 10
-      delay: 3
-      loop:
-        - health
-        - health/readiness
+    - name: Validate previous deployment
+      ansible.builtin.assert:
+        that:
+          - previous_container.container.State.Running
+          - previous_container.container.State.Health.Status | default('missing') == 'healthy'
+          - previous_container.container.Mounts | length == 0
+          - >-
+            previous_container.container.HostConfig.PortBindings ==
+            {'8080/tcp': [{'HostIp': '127.0.0.1',
+            'HostPort': app_port | string}]}
+          - previous_container.container.HostConfig.Memory == 805306368
+          - previous_container.container.HostConfig.NanoCpus == 1000000000
+          - previous_container.container.HostConfig.RestartPolicy.Name == 'unless-stopped'
+        fail_msg: "Previous container does not match the supported deployment configuration."
+      when: previous_container.exists
 
-    - name: Confirm successful deployment
-      ansible.builtin.debug:
-        msg: "Deployment verified: {{ app_name }} ({{ image_tag }})"
+    - name: Save previous image ID
+      ansible.builtin.set_fact:
+        previous_image_id: "{{ previous_container.container.Image if previous_container.exists else '' }}"
+
+    - name: Deploy candidate with automatic rollback
+      block:
+        - name: Deploy and verify candidate
+          ansible.builtin.include_tasks:
+            file: tasks/deploy-and-verify.yml
+          vars:
+            deployment_image: "{{ image_tag }}"
+
+      rescue:
+        - name: Report failed candidate
+          ansible.builtin.debug:
+            msg: "Candidate {{ image_tag }} failed deployment verification."
+
+        - name: Restore previous stable deployment
+          when: previous_image_id | length > 0
+          block:
+            - name: Deploy and verify previous image
+              ansible.builtin.include_tasks:
+                file: tasks/deploy-and-verify.yml
+              vars:
+                deployment_image: "{{ previous_image_id }}"
+
+            - name: Inspect restored container
+              community.docker.docker_container_info:
+                name: "cg-{{ app_name }}"
+              register: restored_container
+
+            - name: Verify restored image identity
+              ansible.builtin.assert:
+                that:
+                  - restored_container.exists
+                  - restored_container.container.Image == previous_image_id
+
+            - name: Confirm successful rollback
+              ansible.builtin.debug:
+                msg: "ROLLBACK SUCCESS: {{ previous_image_id }}"
+
+          rescue:
+            - name: Report rollback failure
+              ansible.builtin.fail:
+                msg: "ROLLBACK FAILED: manual intervention required."
+
+        - name: Remove failed first deployment
+          community.docker.docker_container:
+            name: "cg-{{ app_name }}"
+            state: absent
+          when: previous_image_id | length == 0
+
+        - name: Mark candidate deployment as failed
+          ansible.builtin.fail:
+            msg: "DEPLOYMENT FAILED. Candidate rejected; recovery completed."
