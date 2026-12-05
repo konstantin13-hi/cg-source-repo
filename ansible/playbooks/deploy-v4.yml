@@ -48,10 +48,29 @@
           vars:
             deployment_image: "{{ image_tag }}"
 
+        - name: Run runtime security gate
+          ansible.builtin.command:
+            argv:
+              - bash
+              - security/scripts/zap.sh
+            chdir: "{{ playbook_dir }}/../.."
+          environment:
+            APP_NAME: "{{ app_name }}"
+            APP_PORT: "{{ app_port | string }}"
+            BUILD_NUMBER: "{{ build_number | string }}"
+          register: zap_result
+          changed_when: false
+          when: runtime_security_gate | default(false) | bool
+
+        - name: Report runtime security result
+          ansible.builtin.debug:
+            var: zap_result.stdout_lines
+          when: runtime_security_gate | default(false) | bool
+
       rescue:
         - name: Report failed candidate
           ansible.builtin.debug:
-            msg: "Candidate {{ image_tag }} failed deployment verification."
+            msg: "Candidate {{ image_tag }} failed deployment or runtime security verification."
 
         - name: Restore previous stable deployment
           when: previous_image_id | length > 0

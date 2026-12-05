@@ -18,10 +18,10 @@ ZAP_IMAGE="ghcr.io/zaproxy/zaproxy:2.16.1"
 mkdir -p "$REPORT_DIR"
 
 case "$APP_NAME" in
-    clinic-v3)
+    clinic-v3|clinic-v4)
         ENDPOINT="/api/patients"
         ;;
-    university-v3)
+    university-v3|university-v4)
         ENDPOINT="/api/students"
         ;;
     *)
