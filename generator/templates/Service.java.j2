@@ -4,7 +4,9 @@ import {{ package }}.entity.{{ entity_name }};
 import {{ package }}.repository.{{ entity_name }}Repository;
 import org.springframework.stereotype.Service;
 
+{% if "read" in operations %}
 import java.util.List;
+{% endif %}
 
 @Service
 public class {{ entity_name }}Service {
@@ -14,20 +16,28 @@ public class {{ entity_name }}Service {
         this.repository = repository;
     }
 
+{% if "read" in operations %}
     public List<{{ entity_name }}> findAll() {
         return repository.findAll();
     }
+{% endif %}
 
+{% if "create" in operations %}
     public {{ entity_name }} save({{ entity_name }} item) {
         return repository.save(item);
     }
+{% endif %}
 
-    public {{ entity_name }} update(Long id, {{ entity_name }} item) {
-        item.setId(id);
+{% if "update" in operations %}
+    public {{ entity_name }} update({{ id_field.type|java_type }} id, {{ entity_name }} item) {
+        item.set{{ id_field.name[:1].upper() + id_field.name[1:] }}(id);
         return repository.save(item);
     }
+{% endif %}
 
-    public void delete(Long id) {
+{% if "delete" in operations %}
+    public void delete({{ id_field.type|java_type }} id) {
         repository.deleteById(id);
     }
+{% endif %}
 }
