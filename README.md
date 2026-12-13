@@ -4,8 +4,9 @@ This repository contains project artifacts and the code generator.
 
 ## Idea
 
-Design artifacts are the source of truth. After every change in `artifacts/model.yaml`,
-Jenkins validates the artifacts, generates application code and pushes it to the generated application repository.
+Design artifacts are the source of truth. After every change in `artifacts/model.yaml`
+or a PlantUML input file, the generator creates application code for the generated
+application repository.
 
 ## Local generation
 

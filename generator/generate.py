@@ -1,3 +1,4 @@
+import argparse
 import sys
 from pathlib import Path
 import yaml
@@ -7,6 +8,11 @@ try:
     from model import build_project_model
 except ImportError:
     from .model import build_project_model
+
+try:
+    from plantuml import parse_plantuml
+except ImportError:
+    from .plantuml import parse_plantuml
 
 ROOT = Path(__file__).resolve().parent
 TEMPLATE_DIR = ROOT / "templates"
@@ -56,19 +62,44 @@ def load_usecases(model_path: Path):
     return operations_by_entity
 
 
-def main():
-    if len(sys.argv) != 3:
-        print("Usage: python generate.py artifacts/model.yaml ../generated-app-repo")
-        sys.exit(1)
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        description="Generuje aplikację Java i opcjonalnie diagram PlantUML."
+    )
+    parser.add_argument("model_path", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--uml",
+        action="store_true",
+        help="Traktuj input jako plik PlantUML zamiast YAML.",
+    )
+    parser.add_argument(
+        "--package",
+        default="com.example.generated",
+        help="Pakiet Java dla wejścia PlantUML.",
+    )
 
-    model_path = Path(sys.argv[1])
-    output = Path(sys.argv[2])
+    return parser.parse_args()
+
+
+def main():
+    arguments = parse_arguments()
+    model_path = arguments.model_path
+    output = arguments.output
 
     try:
-        with open(model_path, "r", encoding="utf-8") as f:
-            raw_model = yaml.safe_load(f) or {}
+        if arguments.uml:
+            raw_model = parse_plantuml(
+                model_path,
+                arguments.package,
+            )
+            usecase_operations = {}
+        else:
+            with open(model_path, "r", encoding="utf-8") as f:
+                raw_model = yaml.safe_load(f) or {}
 
-        usecase_operations = load_usecases(model_path)
+            usecase_operations = load_usecases(model_path)
+
         project = build_project_model(raw_model, usecase_operations)
         package = project.package
         package_path = Path(*package.split("."))
