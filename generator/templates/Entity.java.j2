@@ -35,17 +35,17 @@ public class {{ entity_name }} {
     {% endif %}
 
     {% if relation.type == "OneToOne" %}
-    @OneToOne
+    @OneToOne{% if relation.mappedBy %}(mappedBy = "{{ relation.mappedBy }}"){% endif %}
     private {{ relation.target }} {{ relation.field }};
     {% endif %}
 
     {% if relation.type == "OneToMany" %}
-    @OneToMany(mappedBy = "{{ relation.mappedBy }}")
+    @OneToMany{% if relation.mappedBy %}(mappedBy = "{{ relation.mappedBy }}"){% endif %}
     private List<{{ relation.target }}> {{ relation.field }};
     {% endif %}
 
     {% if relation.type == "ManyToMany" %}
-    @ManyToMany
+    @ManyToMany{% if relation.mappedBy %}(mappedBy = "{{ relation.mappedBy }}"){% endif %}
     private List<{{ relation.target }}> {{ relation.field }};
     {% endif %}
 {% endfor %}

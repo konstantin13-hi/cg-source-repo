@@ -19,6 +19,18 @@ JAVA_TYPES = {
 	"Date": "LocalDate",
 }
 
+RELATION_TYPES = frozenset({
+	"ManyToOne",
+	"OneToOne",
+	"OneToMany",
+	"ManyToMany",
+})
+MAPPED_BY_TARGET_TYPES = {
+	"OneToMany": frozenset({"ManyToOne", "OneToOne"}),
+	"OneToOne": frozenset({"OneToOne"}),
+	"ManyToMany": frozenset({"ManyToMany"}),
+}
+
 JAVA_IDENTIFIER = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*$")
 
 
@@ -158,10 +170,19 @@ def _build_fields(entity_name: str, raw_fields: dict) -> tuple[FieldModel, ...]:
 def _build_relations(
 	entity_name: str,
 	raw_relations: list | None,
+	field_names: set[str],
 ) -> tuple[RelationModel, ...]:
-	relations = []
+	if raw_relations is None:
+		raw_relations = []
+	elif not isinstance(raw_relations, list):
+		raise ValueError(
+			f"Relacje encji '{entity_name}' muszą być listą"
+		)
 
-	for raw_relation in raw_relations or []:
+	relations = []
+	relation_field_names = set()
+
+	for raw_relation in raw_relations:
 		if not isinstance(raw_relation, dict):
 			raise ValueError(
 				f"Relacja w encji '{entity_name}' musi być obiektem"
@@ -170,28 +191,107 @@ def _build_relations(
 		relation_type = raw_relation.get("type")
 		target = raw_relation.get("target")
 		field = raw_relation.get("field")
+		mapped_by = raw_relation.get("mappedBy")
 
-		if not relation_type or not target or not field:
+		if (
+			not isinstance(relation_type, str)
+			or relation_type not in RELATION_TYPES
+		):
 			raise ValueError(
-				f"Relacja w encji '{entity_name}' musi mieć "
-				"type, target i field"
+				f"Nieznany typ relacji '{relation_type}' w encji "
+				f"'{entity_name}'. Dozwolone typy: "
+				f"{', '.join(sorted(RELATION_TYPES))}"
+			)
+		if not isinstance(target, str) or not target:
+			raise ValueError(
+				f"Relacja w encji '{entity_name}' musi mieć poprawny target"
+			)
+		if not isinstance(field, str) or not field:
+			raise ValueError(
+				f"Relacja w encji '{entity_name}' musi mieć poprawne field"
 			)
 
 		_validate_identifier(
 			field,
 			f"Nazwa pola relacji w encji '{entity_name}'",
 		)
+		if field in field_names or field in relation_field_names:
+			raise ValueError(
+				f"Pole relacji '{entity_name}.{field}' koliduje z innym polem"
+			)
+		relation_field_names.add(field)
+
+		if mapped_by is not None:
+			if relation_type not in MAPPED_BY_TARGET_TYPES:
+				raise ValueError(
+					f"Relacja {relation_type} '{entity_name}.{field}' "
+					"nie może używać mappedBy"
+				)
+			_validate_identifier(
+				mapped_by,
+				f"mappedBy relacji '{entity_name}.{field}'",
+			)
 
 		relations.append(
 			RelationModel(
 				type=relation_type,
 				target=target,
 				field=field,
-				mapped_by=raw_relation.get("mappedBy"),
+				mapped_by=mapped_by,
 			)
 		)
 
 	return tuple(relations)
+
+
+def _validate_relation_mappings(
+	entities: list[EntityModel],
+) -> None:
+	entities_by_name = {entity.name: entity for entity in entities}
+
+	for entity in entities:
+		for relation in entity.relations:
+			if relation.target not in entities_by_name:
+				raise ValueError(
+					f"Encja '{entity.name}' odwołuje się do "
+					f"nieistniejącej encji '{relation.target}'"
+				)
+			if relation.mapped_by is None:
+				continue
+
+			target = entities_by_name[relation.target]
+			mapped_relation = next(
+				(
+					candidate
+					for candidate in target.relations
+					if candidate.field == relation.mapped_by
+				),
+				None,
+			)
+			if mapped_relation is None:
+				raise ValueError(
+					f"mappedBy '{relation.mapped_by}' w relacji "
+					f"'{entity.name}.{relation.field}' nie wskazuje "
+					f"pola encji '{target.name}'"
+				)
+			if mapped_relation.target != entity.name:
+				raise ValueError(
+					f"mappedBy '{relation.mapped_by}' w relacji "
+					f"'{entity.name}.{relation.field}' musi wskazywać "
+					f"relację do encji '{entity.name}'"
+				)
+			if mapped_relation.type not in MAPPED_BY_TARGET_TYPES[relation.type]:
+				raise ValueError(
+					f"Relacja '{entity.name}.{relation.field}' typu "
+					f"{relation.type} nie może mapować relacji typu "
+					f"{mapped_relation.type}"
+				)
+			if mapped_relation.mapped_by is not None:
+				raise ValueError(
+					f"mappedBy '{relation.mapped_by}' w relacji "
+					f"'{entity.name}.{relation.field}' wskazuje relację "
+					"niebędącą właścicielem"
+				)
 
 
 def build_project_model(
@@ -233,14 +333,8 @@ def build_project_model(
 		relations = _build_relations(
 			entity_name,
 			raw_entity.get("relations", []),
+			{field.name for field in fields},
 		)
-
-		for relation in relations:
-			if relation.target not in entity_names:
-				raise ValueError(
-					f"Encja '{entity_name}' odwołuje się do "
-					f"nieistniejącej encji '{relation.target}'"
-				)
 
 		operations = frozenset(
 			operations_by_entity.get(entity_name, DEFAULT_OPERATIONS)
@@ -272,6 +366,8 @@ def build_project_model(
 			"usecases.yaml zawiera nieznane encje: "
 			+ ", ".join(sorted(unknown_entities))
 		)
+
+	_validate_relation_mappings(entities)
 
 	return ProjectModel(
 		name=project_name,

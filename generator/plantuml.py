@@ -4,8 +4,12 @@ from pathlib import Path
 
 CLASS_PATTERN = re.compile(r"^\s*class\s+(\w+)\s*\{")
 RELATION_PATTERN = re.compile(
-	r"^\s*(\w+)\s+\"([^\"]+)\"\s+[-.]+[<>|*]*\s+"
+	r"^\s*(\w+)\s+\"([^\"]+)\"\s+"
+	r"(?:[<|o*]+)?[-.]+(?:[<>|o*]+)?\s+"
 	r"\"([^\"]+)\"\s+(\w+)(?:\s*:\s*(\w+))?"
+)
+CARDINALITY_PATTERN = re.compile(
+	r"^(?:1|0\.\.1|1\.\.1|\*|0\.\.\*|1\.\.\*)$"
 )
 
 
@@ -30,6 +34,18 @@ def _parse_field(line: str) -> tuple[str, str] | None:
 		return None
 
 	return name, field_type
+
+
+def _is_many(cardinality: str, line: str) -> bool:
+	if not CARDINALITY_PATTERN.fullmatch(cardinality):
+		raise ValueError(
+			f"Nieobsługiwana krotność '{cardinality}' w relacji PlantUML: {line}"
+		)
+	return cardinality in {"*", "0..*", "1..*"}
+
+
+def _lower_first(value: str) -> str:
+	return value[:1].lower() + value[1:]
 
 
 def parse_plantuml(path: Path, package: str) -> dict:
@@ -64,27 +80,49 @@ def parse_plantuml(path: Path, package: str) -> dict:
 			source, source_cardinality, target_cardinality, target, field = (
 				relation_match.groups()
 			)
+			source_many = _is_many(source_cardinality, line)
+			target_many = _is_many(target_cardinality, line)
 
 			if source not in entities:
 				entities[source] = {"fields": {}}
 			if target not in entities:
 				entities[target] = {"fields": {}}
 
-			if source_cardinality == "*" and target_cardinality == "*":
-				relation_type = "ManyToMany"
-			elif source_cardinality == "*":
-				relation_type = "ManyToOne"
-			elif target_cardinality == "*":
-				relation_type = "OneToMany"
+			source_type = (
+				"ManyToMany" if source_many and target_many else
+				"OneToMany" if target_many else
+				"ManyToOne" if source_many else
+				"OneToOne"
+			)
+			target_type = (
+				"ManyToMany" if source_many and target_many else
+				"OneToMany" if source_many else
+				"ManyToOne" if target_many else
+				"OneToOne"
+			)
+			source_field = field or _lower_first(target)
+			if target == source and field is None:
+				target_field = _lower_first(source) + "Related"
 			else:
-				relation_type = "OneToOne"
+				target_field = _lower_first(source)
 
-			relations.append({
-				"source": source,
-				"type": relation_type,
+			source_relation = {
+				"type": source_type,
 				"target": target,
-				"field": field or target[:1].lower() + target[1:],
-			})
+				"field": source_field,
+			}
+			target_relation = {
+				"type": target_type,
+				"target": source,
+				"field": target_field,
+			}
+			if source_type == "OneToMany":
+				source_relation["mappedBy"] = target_field
+			if target_type != "ManyToOne":
+				target_relation["mappedBy"] = source_field
+
+			relations.append({"entity": source, "relation": source_relation})
+			relations.append({"entity": target, "relation": target_relation})
 
 	if not entities:
 		raise ValueError(f"Plik PlantUML nie zawiera żadnych klas: {path}")
@@ -97,8 +135,9 @@ def parse_plantuml(path: Path, package: str) -> dict:
 			}
 
 	for relation in relations:
-		source = relation.pop("source")
-		entities[source].setdefault("relations", []).append(relation)
+		entities[relation["entity"]].setdefault("relations", []).append(
+			relation["relation"]
+		)
 
 	return {
 		"project": {
