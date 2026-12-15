@@ -1,6 +1,5 @@
 import argparse
 import sys
-import warnings
 from pathlib import Path
 import yaml
 from jinja2 import Environment, FileSystemLoader
@@ -15,6 +14,21 @@ try:
 except ImportError:
     from .plantuml import parse_plantuml
 
+try:
+    from model_validation import (
+        ModelValidationError,
+        load_and_validate_yaml,
+        validate_model_document,
+        validate_usecases_document,
+    )
+except ImportError:
+    from .model_validation import (
+        ModelValidationError,
+        load_and_validate_yaml,
+        validate_model_document,
+        validate_usecases_document,
+    )
+
 ROOT = Path(__file__).resolve().parent
 TEMPLATE_DIR = ROOT / "templates"
 
@@ -23,6 +37,7 @@ def java_type(t):
         "Long": "Long",
         "String": "String",
         "Integer": "Integer",
+        "Double": "Double",
         "Boolean": "Boolean",
         "Date": "LocalDate",
     }.get(t, t)
@@ -42,18 +57,7 @@ def load_usecases(model_path: Path):
     if not usecases_path.exists():
         return {}
 
-    with open(usecases_path, "r", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-
-    if data is None:
-        data = {}
-    elif not isinstance(data, dict):
-        warnings.warn(
-            "usecases.yaml must contain a top-level object; "
-            "contents will be skipped",
-            UserWarning,
-        )
-        return {}
+    data = load_and_validate_yaml(usecases_path, "usecases.schema.json")
 
     usecases = data.get("useCases", [])
     if usecases is None:
@@ -67,50 +71,29 @@ def load_usecases(model_path: Path):
         return {}
 
     operations_by_entity = {}
-    for index, usecase in enumerate(usecases, start=1):
-        if not isinstance(usecase, dict):
-            warnings.warn(
-                f"useCases[{index}] must be an object; entry skipped",
-                UserWarning,
-            )
-            continue
-
-        entity = usecase.get("entity")
-        operation = usecase.get("operation")
-
-        if (
-            not isinstance(entity, str)
-            or not isinstance(operation, str)
-            or not entity
-            or not operation
-        ):
-            warnings.warn(
-                f"useCases[{index}] must contain entity and operation; "
-                "entry skipped",
-                UserWarning,
-            )
-            continue
-
-        operations_by_entity.setdefault(entity, set()).add(operation)
+    for usecase in usecases:
+        operations_by_entity.setdefault(usecase["entity"], set()).add(
+            usecase["operation"]
+        )
 
     return operations_by_entity
 
 
 def parse_arguments():
     parser = argparse.ArgumentParser(
-        description="Generuje aplikację Java i opcjonalnie diagram PlantUML."
+        description="Generate a Java application and optionally a PlantUML diagram."
     )
     parser.add_argument("model_path", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument(
         "--uml",
         action="store_true",
-        help="Traktuj input jako plik PlantUML zamiast YAML.",
+        help="Treat the input as a PlantUML file instead of YAML.",
     )
     parser.add_argument(
         "--package",
         default="com.example.generated",
-        help="Pakiet Java dla wejścia PlantUML.",
+        help="Java package for PlantUML input.",
     )
 
     return parser.parse_args()
@@ -135,8 +118,10 @@ def main():
             if raw_model is None:
                 raw_model = {}
 
+            validate_model_document(raw_model)
             usecase_operations = load_usecases(model_path)
 
+        validate_model_document(raw_model)
         project = build_project_model(raw_model, usecase_operations)
         package = project.package
         package_path = Path(*package.split("."))
@@ -213,7 +198,7 @@ def main():
                 env.get_template("Controller.java.j2").render(**context),
                 encoding="utf-8",
             )
-    except (OSError, ValueError, yaml.YAMLError) as error:
+    except (OSError, ValueError, yaml.YAMLError, ModelValidationError) as error:
         print(f"Generation failed: {error}", file=sys.stderr)
         sys.exit(2)
 

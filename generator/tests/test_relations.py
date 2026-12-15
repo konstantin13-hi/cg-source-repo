@@ -46,7 +46,7 @@ class RelationModelTests(unittest.TestCase):
 		)
 
 	def test_rejects_unknown_relation_type(self):
-		with self.assertRaisesRegex(ValueError, "Nieznany typ relacji"):
+		with self.assertRaisesRegex(ValueError, "Unknown relation type"):
 			build_project_model(
 				make_model({
 					"A": entity({"type": "Unknown", "target": "B", "field": "b"}),
@@ -56,7 +56,7 @@ class RelationModelTests(unittest.TestCase):
 			)
 
 	def test_rejects_missing_relation_target(self):
-		with self.assertRaisesRegex(ValueError, "nieistniejącej encji"):
+		with self.assertRaisesRegex(ValueError, "non-existing"):
 			build_project_model(
 				make_model({
 					"A": entity({"type": "ManyToOne", "target": "Missing", "field": "item"}),
@@ -65,7 +65,7 @@ class RelationModelTests(unittest.TestCase):
 			)
 
 	def test_rejects_relation_field_collisions(self):
-		with self.assertRaisesRegex(ValueError, "koliduje"):
+		with self.assertRaisesRegex(ValueError, "conflicts"):
 			build_project_model(
 				make_model({
 					"A": {
@@ -97,7 +97,7 @@ class RelationModelTests(unittest.TestCase):
 		self.assertEqual(project.entities[0].relations[0].mapped_by, "parent")
 
 	def test_rejects_missing_mapped_by_field(self):
-		with self.assertRaisesRegex(ValueError, "nie wskazuje pola"):
+		with self.assertRaisesRegex(ValueError, "does not identify a field"):
 			build_project_model(
 				make_model({
 					"Parent": entity({
@@ -112,7 +112,7 @@ class RelationModelTests(unittest.TestCase):
 			)
 
 	def test_rejects_incompatible_mapped_by_type(self):
-		with self.assertRaisesRegex(ValueError, "nie może mapować relacji typu"):
+		with self.assertRaisesRegex(ValueError, "cannot map a relationship of type"):
 			build_project_model(
 				make_model({
 					"A": entity({
@@ -131,7 +131,7 @@ class RelationModelTests(unittest.TestCase):
 			)
 
 	def test_rejects_mapped_by_on_many_to_one(self):
-		with self.assertRaisesRegex(ValueError, "nie może używać mappedBy"):
+		with self.assertRaisesRegex(ValueError, "cannot use mappedBy"):
 			build_project_model(
 				make_model({
 					"A": entity({
@@ -244,7 +244,7 @@ class Course {{
 		self.assertNotIn("mappedBy = \"None\"", generated)
 
 	def test_rejects_unsupported_multiplicity(self):
-		with self.assertRaisesRegex(ValueError, "Nieobsługiwana krotność"):
+		with self.assertRaisesRegex(ValueError, "Unsupported multiplicity"):
 			self.parse('Student "0..0" -- "1" Course')
 
 

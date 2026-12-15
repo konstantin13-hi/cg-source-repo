@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cg-cicd.local/schemas/usecases.schema.json",
+  "title": "CG/CI/CD use cases",
+  "type": "object",
+  "required": ["useCases"],
+  "additionalProperties": false,
+  "properties": {
+    "useCases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["entity", "operation"],
+        "additionalProperties": false,
+        "properties": {
+          "entity": { "type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$" },
+          "operation": { "enum": ["read", "create", "update", "delete"] }
+        }
+      }
+    }
+  }
+}

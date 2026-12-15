@@ -15,6 +15,7 @@ JAVA_TYPES = {
 	"Long": "Long",
 	"String": "String",
 	"Integer": "Integer",
+	"Double": "Double",
 	"Boolean": "Boolean",
 	"Date": "LocalDate",
 }
@@ -108,7 +109,7 @@ class ProjectModel:
 def _validate_identifier(value: str, description: str) -> None:
 	if not isinstance(value, str) or not JAVA_IDENTIFIER.match(value):
 		raise ValueError(
-			f"{description} '{value}' nie jest poprawnym identyfikatorem Java"
+			f"{description} '{value}' is not a valid Java identifier"
 		)
 
 
@@ -116,33 +117,45 @@ def _validate_package(package: str) -> None:
 	parts = package.split(".")
 
 	if not parts or any(not JAVA_IDENTIFIER.match(part) for part in parts):
-		raise ValueError(f"Niepoprawna nazwa pakietu Java: '{package}'")
+		raise ValueError(f"Invalid Java package name: '{package}'")
 
 
 def _build_fields(entity_name: str, raw_fields: dict) -> tuple[FieldModel, ...]:
 	if not isinstance(raw_fields, dict) or not raw_fields:
-		raise ValueError(f"Encja '{entity_name}' musi mieć pola")
+		raise ValueError(f"Entity '{entity_name}' must contain fields")
 
 	fields = []
 
 	for field_name, raw_field in raw_fields.items():
 		_validate_identifier(
 			field_name,
-			f"Nazwa pola w encji '{entity_name}'",
+			f"Field name in entity '{entity_name}'",
 		)
 
 		if not isinstance(raw_field, dict):
 			raise ValueError(
-				f"Definicja pola '{entity_name}.{field_name}' musi być obiektem"
+				f"Field definition '{entity_name}.{field_name}' must be an object"
 			)
 
 		field_type = raw_field.get("type")
 
 		if field_type not in JAVA_TYPES:
 			raise ValueError(
-				f"Nieznany typ '{field_type}' w polu "
+				f"Unknown type '{field_type}' in field "
 				f"'{entity_name}.{field_name}'. "
-				f"Dozwolone typy: {', '.join(JAVA_TYPES)}"
+				f"Allowed types: {', '.join(JAVA_TYPES)}"
+			)
+
+		min_length = raw_field.get("min")
+		max_length = raw_field.get("max")
+		if (
+			isinstance(min_length, int)
+			and isinstance(max_length, int)
+			and min_length > max_length
+		):
+			raise ValueError(
+				f"$.entities.{entity_name}.fields.{field_name}.min: "
+				"min cannot be greater than max"
 			)
 
 		fields.append(
@@ -150,8 +163,8 @@ def _build_fields(entity_name: str, raw_fields: dict) -> tuple[FieldModel, ...]:
 				name=field_name,
 				type=field_type,
 				required=bool(raw_field.get("required")),
-				min_length=raw_field.get("min"),
-				max_length=raw_field.get("max"),
+				min_length=min_length,
+				max_length=max_length,
 				pattern=raw_field.get("pattern"),
 				is_id=field_name == "id",
 			)
@@ -161,7 +174,7 @@ def _build_fields(entity_name: str, raw_fields: dict) -> tuple[FieldModel, ...]:
 
 	if len(id_fields) != 1:
 		raise ValueError(
-			f"Encja '{entity_name}' musi mieć dokładnie jedno pole 'id'"
+			f"Entity '{entity_name}' must contain exactly one 'id' field"
 		)
 
 	return tuple(fields)
@@ -176,7 +189,7 @@ def _build_relations(
 		raw_relations = []
 	elif not isinstance(raw_relations, list):
 		raise ValueError(
-			f"Relacje encji '{entity_name}' muszą być listą"
+			f"Relationships of entity '{entity_name}' must be a list"
 		)
 
 	relations = []
@@ -185,7 +198,7 @@ def _build_relations(
 	for raw_relation in raw_relations:
 		if not isinstance(raw_relation, dict):
 			raise ValueError(
-				f"Relacja w encji '{entity_name}' musi być obiektem"
+				f"Relationship in entity '{entity_name}' must be an object"
 			)
 
 		relation_type = raw_relation.get("type")
@@ -198,34 +211,34 @@ def _build_relations(
 			or relation_type not in RELATION_TYPES
 		):
 			raise ValueError(
-				f"Nieznany typ relacji '{relation_type}' w encji "
-				f"'{entity_name}'. Dozwolone typy: "
+				f"Unknown relation type '{relation_type}' in entity "
+				f"'{entity_name}'. Allowed types: "
 				f"{', '.join(sorted(RELATION_TYPES))}"
 			)
 		if not isinstance(target, str) or not target:
 			raise ValueError(
-				f"Relacja w encji '{entity_name}' musi mieć poprawny target"
+				f"Relationship in entity '{entity_name}' must have a valid target"
 			)
 		if not isinstance(field, str) or not field:
 			raise ValueError(
-				f"Relacja w encji '{entity_name}' musi mieć poprawne field"
+				f"Relationship in entity '{entity_name}' must have a valid field"
 			)
 
 		_validate_identifier(
 			field,
-			f"Nazwa pola relacji w encji '{entity_name}'",
+			f"Relationship field name in entity '{entity_name}'",
 		)
 		if field in field_names or field in relation_field_names:
 			raise ValueError(
-				f"Pole relacji '{entity_name}.{field}' koliduje z innym polem"
+				f"Relationship field '{entity_name}.{field}' conflicts with another field"
 			)
 		relation_field_names.add(field)
 
 		if mapped_by is not None:
 			if relation_type not in MAPPED_BY_TARGET_TYPES:
 				raise ValueError(
-					f"Relacja {relation_type} '{entity_name}.{field}' "
-					"nie może używać mappedBy"
+					f"Relationship {relation_type} '{entity_name}.{field}' "
+					"cannot use mappedBy"
 				)
 			_validate_identifier(
 				mapped_by,
@@ -253,8 +266,8 @@ def _validate_relation_mappings(
 		for relation in entity.relations:
 			if relation.target not in entities_by_name:
 				raise ValueError(
-					f"Encja '{entity.name}' odwołuje się do "
-					f"nieistniejącej encji '{relation.target}'"
+					f"Entity '{entity.name}' references "
+					f"non-existing entity '{relation.target}'"
 				)
 			if relation.mapped_by is None:
 				continue
@@ -270,27 +283,27 @@ def _validate_relation_mappings(
 			)
 			if mapped_relation is None:
 				raise ValueError(
-					f"mappedBy '{relation.mapped_by}' w relacji "
-					f"'{entity.name}.{relation.field}' nie wskazuje "
-					f"pola encji '{target.name}'"
+					f"mappedBy '{relation.mapped_by}' in relationship "
+					f"'{entity.name}.{relation.field}' does not identify "
+					f"a field in entity '{target.name}'"
 				)
 			if mapped_relation.target != entity.name:
 				raise ValueError(
-					f"mappedBy '{relation.mapped_by}' w relacji "
-					f"'{entity.name}.{relation.field}' musi wskazywać "
-					f"relację do encji '{entity.name}'"
+					f"mappedBy '{relation.mapped_by}' in relationship "
+					f"'{entity.name}.{relation.field}' must reference "
+					f"a relationship to entity '{entity.name}'"
 				)
 			if mapped_relation.type not in MAPPED_BY_TARGET_TYPES[relation.type]:
 				raise ValueError(
-					f"Relacja '{entity.name}.{relation.field}' typu "
-					f"{relation.type} nie może mapować relacji typu "
+					f"Relationship '{entity.name}.{relation.field}' of type "
+					f"{relation.type} cannot map a relationship of type "
 					f"{mapped_relation.type}"
 				)
 			if mapped_relation.mapped_by is not None:
 				raise ValueError(
-					f"mappedBy '{relation.mapped_by}' w relacji "
-					f"'{entity.name}.{relation.field}' wskazuje relację "
-					"niebędącą właścicielem"
+					f"mappedBy '{relation.mapped_by}' in relationship "
+					f"'{entity.name}.{relation.field}' references a "
+					"non-owning relationship"
 				)
 
 
@@ -299,22 +312,22 @@ def build_project_model(
 	operations_by_entity: dict[str, set[str]],
 ) -> ProjectModel:
 	if not isinstance(raw_model, dict):
-		raise ValueError("Model YAML musi być obiektem")
+		raise ValueError("Model YAML must be an object")
 
 	project = raw_model.get("project")
 	raw_entities = raw_model.get("entities")
 
 	if not isinstance(project, dict):
-		raise ValueError("Brak sekcji 'project'")
+		raise ValueError("Missing 'project' section")
 
 	if not isinstance(raw_entities, dict) or not raw_entities:
-		raise ValueError("Brak sekcji 'entities'")
+		raise ValueError("Missing 'entities' section")
 
 	project_name = project.get("name", "GeneratedApplication")
 	package = project.get("package")
 
 	if not package:
-		raise ValueError("Brak pola 'project.package'")
+		raise ValueError("Missing 'project.package' field")
 
 	_validate_package(package)
 
@@ -322,11 +335,11 @@ def build_project_model(
 	entities = []
 
 	for entity_name, raw_entity in raw_entities.items():
-		_validate_identifier(entity_name, "Nazwa encji")
+		_validate_identifier(entity_name, "Entity name")
 
 		if not isinstance(raw_entity, dict):
 			raise ValueError(
-				f"Definicja encji '{entity_name}' musi być obiektem"
+				f"Entity definition '{entity_name}' must be an object"
 			)
 
 		fields = _build_fields(entity_name, raw_entity.get("fields"))
@@ -343,7 +356,7 @@ def build_project_model(
 
 		if invalid_operations:
 			raise ValueError(
-				f"Nieznane operacje dla encji '{entity_name}': "
+				f"Unknown operations for entity '{entity_name}': "
 				f"{', '.join(sorted(invalid_operations))}"
 			)
 
@@ -363,7 +376,7 @@ def build_project_model(
 
 	if unknown_entities:
 		raise ValueError(
-			"usecases.yaml zawiera nieznane encje: "
+			"$.useCases: usecases.yaml contains unknown entities: "
 			+ ", ".join(sorted(unknown_entities))
 		)
 

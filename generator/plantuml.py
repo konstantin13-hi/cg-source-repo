@@ -39,7 +39,7 @@ def _parse_field(line: str) -> tuple[str, str] | None:
 def _is_many(cardinality: str, line: str) -> bool:
 	if not CARDINALITY_PATTERN.fullmatch(cardinality):
 		raise ValueError(
-			f"Nieobsługiwana krotność '{cardinality}' w relacji PlantUML: {line}"
+			f"Unsupported multiplicity '{cardinality}' in PlantUML relationship: {line}"
 		)
 	return cardinality in {"*", "0..*", "1..*"}
 
@@ -125,7 +125,7 @@ def parse_plantuml(path: Path, package: str) -> dict:
 			relations.append({"entity": target, "relation": target_relation})
 
 	if not entities:
-		raise ValueError(f"Plik PlantUML nie zawiera żadnych klas: {path}")
+		raise ValueError(f"PlantUML file contains no classes: {path}")
 
 	for entity_name, entity in entities.items():
 		if "id" not in entity["fields"]:
