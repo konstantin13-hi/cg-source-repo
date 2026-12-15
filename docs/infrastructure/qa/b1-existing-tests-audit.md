@@ -131,14 +131,6 @@ W analizowanej wersji pipeline'u występują między innymi:
 
 Jenkinsfile pokazuje, w jaki sposób istniejące kontrole są integrowane w automatycznym procesie CI/CD.
 
-Należy jednak rozróżnić:
-
-* kontrole poprawności modelu i wygenerowanego kodu;
-* testy funkcjonalne wygenerowanej aplikacji;
-* kontrole bezpieczeństwa;
-* testy niezawodności wdrażania.
-
-Nie wszystkie etapy pipeline'u bezpośrednio sprawdzają jakość pracy generatora.
 
 ### 3.5. Testy wdrażania – `deployment/tests`
 
@@ -147,8 +139,6 @@ Katalog `deployment/tests` zawiera testy związane z niezawodnością procesu wd
 Testy te stanowią część infrastruktury CI/CD i są istotne dla ogólnej jakości projektu.
 
 Nie należy jednak traktować ich jako bezpośrednich testów poprawności generatora, ponieważ ich głównym celem jest sprawdzanie mechanizmów związanych z wdrażaniem, a nie zgodności wygenerowanego kodu z modelem wejściowym.
-
-Z tego powodu zostały uwzględnione w audycie jako osobna kategoria.
 
 ---
 
@@ -213,5 +203,3 @@ Najważniejsze obszary wymagające rozszerzenia to:
 Wyniki audytu mogą stanowić podstawę do zaplanowania kolejnych testów i eksperymentów w projekcie.
 
 ---
-
-W związku z tym przedstawione wyniki opisują mechanizmy widoczne w przeanalizowanych plikach. Przed ostatecznym potwierdzeniem skuteczności testów konieczne jest ich uruchomienie oraz przeprowadzenie dodatkowych eksperymentów.
