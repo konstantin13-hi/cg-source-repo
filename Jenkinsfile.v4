@@ -212,6 +212,11 @@ pipeline {
                 allowEmptyResults: true
             )
 
+            junit(
+                testResults: 'generated-output/target/failsafe-reports/*.xml',
+                allowEmptyResults: true
+            )
+
             archiveArtifacts(
                 artifacts: 'generated-output/**',
                 excludes: 'generated-output/target/**',
