@@ -1,0 +1,311 @@
+# B2 – Infrastruktura testowa JUnit i Maven
+
+## 1. Cel zadania
+
+Celem zadania B2 było skonfigurowanie infrastruktury testowej w projekcie generowania kodu w procesie CI/CD. Konfiguracja miała umożliwiać uruchamianie testów 
+jednostkowych i integracyjnych za pomocą Maven oraz publikowanie raportów z testów w Jenkinsie.
+
+W tym celu wykorzystano dwa pluginy Maven:
+
+* **Maven Surefire Plugin** – do uruchamiania testów jednostkowych.
+* **Maven Failsafe Plugin** – do uruchamiania testów integracyjnych.
+
+---
+
+## 2. Wprowadzone zmiany
+
+### 2.1. Plik: `generator/templates/pom.xml.j2`
+
+W szablonie pliku Maven POM dodano konfigurację dwóch pluginów.
+
+#### Maven Surefire Plugin – wersja 3.5.4
+
+Plugin odpowiada za uruchamianie testów jednostkowych podczas fazy `test` cyklu Maven.
+
+Dodana konfiguracja:
+
+* wersja pluginu: `3.5.4`,
+* parametr `useModulePath` ustawiony na `false`.
+
+#### Maven Failsafe Plugin – wersja 3.5.4
+
+Plugin odpowiada za uruchamianie testów integracyjnych. Jego konfigurację przygotowano tak, aby testy były wykonywane podczas faz `integration-test` i `verify`.
+
+Dzięki temu klasy testowe, których nazwy kończą się sufiksem `IT`, mogą być wykrywane i uruchamiane przez Failsafe.
+
+---
+
+### 2.2. Plik: `Jenkinsfile.v4`
+
+W sekcji `post { always { ... } }` dodano publikowanie raportów testów integracyjnych za pomocą kroku `junit`.
+
+Dodana konfiguracja:
+
+```groovy
+junit(
+    testResults: 'generated-output/target/failsafe-reports/*.xml',
+    allowEmptyResults: true
+)
+
+# B2 – Infrastruktura testowa JUnit i Maven
+
+## 1. Cel zadania
+
+Celem zadania B2 było skonfigurowanie infrastruktury testowej w projekcie generowania kodu w procesie CI/CD. Konfiguracja miała umożliwiać uruchamianie testów jednostkowych i integracyjnych za pomocą Maven oraz publikowanie raportów z testów w Jenkinsie.
+
+W tym celu wykorzystano dwa pluginy Maven:
+
+- **Maven Surefire Plugin** – do uruchamiania testów jednostkowych.
+- **Maven Failsafe Plugin** – do uruchamiania testów integracyjnych.
+
+---
+
+## 2. Wprowadzone zmiany
+
+### 2.1. Plik `generator/templates/pom.xml.j2`
+
+W szablonie pliku `pom.xml` dodano konfigurację dwóch pluginów Maven.
+
+**Maven Surefire Plugin – wersja 3.5.4**
+
+Odpowiada za uruchamianie testów jednostkowych podczas fazy `test` cyklu Maven.
+
+Dodano również parametr:
+
+```xml
+<useModulePath>false</useModulePath>
+```
+
+**Maven Failsafe Plugin – wersja 3.5.4**
+
+Odpowiada za uruchamianie testów integracyjnych. Skonfigurowano dwie fazy cyklu Maven:
+
+- `integration-test` – uruchamianie testów integracyjnych,
+- `verify` – sprawdzanie wyników testów i określanie końcowego statusu.
+
+Dodano regułę:
+
+```xml
+<include>**/*IT.java</include>
+```
+
+Dzięki niej Failsafe rozpoznaje klasy testowe, których nazwy kończą się na `IT.java`.
+
+Podobnie jak w przypadku Surefire, ustawiono parametr `useModulePath` na `false`.
+
+### 2.2. Plik `Jenkinsfile.v4`
+
+W sekcji `post { always { ... } }` dodano publikowanie raportów z testów integracyjnych za pomocą instrukcji `junit()`.
+
+```groovy
+junit(
+    testResults: 'generated-output/target/failsafe-reports/*.xml',
+    allowEmptyResults: true
+)
+```
+
+Konfiguracja umożliwia Jenkinsowi odczytywanie raportów XML generowanych przez Maven Failsafe.
+
+Istniejąca konfiguracja publikowania raportów Surefire została zachowana:
+
+```groovy
+junit(
+    testResults: 'generated-output/target/surefire-reports/*.xml',
+    allowEmptyResults: true
+)
+```
+
+Parametr `allowEmptyResults: true` pozwala kontynuować wykonywanie sekcji `post`, nawet jeśli nie znaleziono raportów w danym katalogu.
+
+---
+
+## 3. Przygotowanie środowiska testowego
+
+Testy przeprowadzono na maszynie wirtualnej `devops-01`.
+
+Wykorzystane narzędzia i wersje:
+
+| Narzędzie | Wersja |
+|---|---|
+| OpenJDK | 21.0.13.1 |
+| Apache Maven | 3.8.7 |
+| Python | Python 3 |
+| PyYAML | 6.0.2 |
+| Jinja2 | 3.1.6 |
+
+W repozytorium źródłowym utworzono środowisko wirtualne Python i zainstalowano wymagane zależności:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Następnie przeprowadzono walidację modelu:
+
+```bash
+python generator/validate_model.py artifacts/model.yaml
+```
+
+Wynik:
+
+```text
+Model validation passed.
+```
+
+Po poprawnej walidacji wygenerowano aplikację:
+
+```bash
+python generator/generate.py artifacts/model.yaml ../generated-app-repo
+```
+
+Wynik:
+
+```text
+Generated application in: ../generated-app-repo
+```
+
+---
+
+## 4. Przeprowadzone testy
+
+### 4.1. Pierwsze uruchomienie testów
+
+Wygenerowaną aplikację przetestowano poleceniem:
+
+```bash
+mvn -B clean verify
+```
+
+Podczas pierwszego uruchomienia:
+
+- Maven poprawnie uruchomił test jednostkowy `ApplicationTests`.
+- Surefire wygenerował raport XML w katalogu `target/surefire-reports/`.
+- Failsafe został uruchomiony, ale w projekcie nie było jeszcze testów integracyjnych spełniających skonfigurowany wzorzec `**/*IT.java`.
+
+Rezultat:
+
+```text
+BUILD SUCCESS
+```
+
+### 4.2. Weryfikacja testów integracyjnych
+
+Aby sprawdzić, czy Failsafe poprawnie wykrywa i uruchamia testy integracyjne, utworzono tymczasową klasę `ApplicationIT.java` w wygenerowanej aplikacji:
+
+Ścieżka:
+
+```text
+src/test/java/com/example/university/ApplicationIT.java
+```
+
+Kod testu:
+
+```java
+package com.example.university;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class ApplicationIT {
+
+    @Test
+    void applicationContextStarts() {
+    }
+}
+```
+
+Nazwa klasy `ApplicationIT` jest zgodna z regułą skonfigurowaną w Maven Failsafe.
+
+Następnie ponownie wykonano:
+
+```bash
+mvn -B clean verify
+```
+
+Rezultat testu integracyjnego:
+
+```text
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+```
+
+Końcowy rezultat kompilacji i testów:
+
+```text
+BUILD SUCCESS
+Total time: 24.107 s
+Finished at: 2026-12-15T22:04:04Z
+```
+
+### 4.3. Weryfikacja raportów XML
+
+Po zakończeniu testów sprawdzono wygenerowane raporty:
+
+```bash
+find target -maxdepth 2 -type f -name "*.xml"
+```
+
+Otrzymano następujące pliki:
+
+```text
+target/surefire-reports/TEST-com.example.university.ApplicationTests.xml
+target/failsafe-reports/failsafe-summary.xml
+target/failsafe-reports/TEST-com.example.university.ApplicationIT.xml
+```
+
+Potwierdza to, że:
+
+- Surefire wygenerował raport z testów jednostkowych.
+- Failsafe wykrył i uruchomił test integracyjny.
+- Failsafe wygenerował raport XML oraz plik podsumowujący wyniki.
+
+---
+
+## 5. Weryfikacja zmian w Git
+
+Zmiany zostały zapisane w osobnej gałęzi:
+
+```text
+feature/elvira
+```
+
+Wprowadzone modyfikacje zostały zatwierdzone w dwóch commitach:
+
+- `Configure Maven Surefire and Failsafe plugins`
+- `Publish Failsafe integration test reports in Jenkins`
+
+Po zakończeniu pracy sprawdzono stan repozytorium poleceniem:
+
+```bash
+git status
+```
+
+Wynik:
+
+```text
+On branch feature/elvira
+Your branch is up to date with 'origin/feature/elvira'.
+nothing to commit, working tree clean
+```
+
+Oznacza to, że wszystkie zmiany zostały zatwierdzone i zsynchronizowane z repozytorium zdalnym.
+
+---
+
+## 6. Wyniki i wnioski
+
+W ramach zadania B2:
+
+1. Skonfigurowano Maven Surefire do uruchamiania testów jednostkowych.
+2. Skonfigurowano Maven Failsafe do uruchamiania testów integracyjnych.
+3. Określono konwencję nazewnictwa testów integracyjnych `*IT.java`.
+4. Dodano w Jenkinsfile publikowanie raportów XML z obu pluginów.
+5. Wygenerowano aplikację na podstawie modelu i poprawnie przeprowadzono jej budowanie za pomocą Maven.
+6. Zweryfikowano działanie Surefire i Failsafe oraz wygenerowanie raportów XML.
+
+**Ważna uwaga:** Test `ApplicationIT.java` został utworzony tymczasowo wyłącznie na potrzeby weryfikacji działania Failsafe w wygenerowanej aplikacji. Nie został dodany do szablonu generatora ani zatwierdzony w repozytorium źródłowym.
+
+Konfiguracja Maven została zweryfikowana lokalnie na maszynie wirtualnej. Konfiguracja publikowania raportów w `Jenkinsfile.v4` została wprowadzona, ale nie została jeszcze potwierdzona przez osobne uruchomienie pipeline'u Jenkins.
+
+Zadanie B2 zostało zrealizowane w zakresie konfiguracji infrastruktury testowej JUnit i Maven.
