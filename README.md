@@ -35,6 +35,7 @@ PlantUML associations accept `1`, `0..1`, `1..1`, `*`, `0..*` and `1..*` multipl
 pip install -r requirements.txt
 python generator/validate_model.py artifacts/model.yaml
 python generator/generate.py artifacts/model.yaml ../generated-app-repo
+python -m unittest discover -s generator/tests -p "test_*.py"
 ```
 
 ## CG/CI/CD flow
