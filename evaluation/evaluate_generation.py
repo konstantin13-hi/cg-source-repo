@@ -22,7 +22,7 @@ REST_OPERATIONS = {
     "delete": "DeleteMapping",
 }
 
-DEFAULT_OPERATIONS = {"read", "create", "delete"}
+DEFAULT_OPERATIONS = frozenset({"read", "create", "delete"})
 
 
 def load_yaml(path):

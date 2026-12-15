@@ -1,5 +1,6 @@
 import argparse
 import sys
+import warnings
 from pathlib import Path
 import yaml
 from jinja2 import Environment, FileSystemLoader
@@ -42,20 +43,53 @@ def load_usecases(model_path: Path):
         return {}
 
     with open(usecases_path, "r", encoding="utf-8") as f:
-        data = yaml.safe_load(f) or {}
+        data = yaml.safe_load(f)
+
+    if data is None:
+        data = {}
+    elif not isinstance(data, dict):
+        warnings.warn(
+            "usecases.yaml must contain a top-level object; "
+            "contents will be skipped",
+            UserWarning,
+        )
+        return {}
+
+    usecases = data.get("useCases", [])
+    if usecases is None:
+        usecases = []
+    elif not isinstance(usecases, list):
+        warnings.warn(
+            "The 'useCases' field in usecases.yaml must be a list; "
+            "contents will be skipped",
+            UserWarning,
+        )
+        return {}
 
     operations_by_entity = {}
-    for index, usecase in enumerate(data.get("useCases", []), start=1):
+    for index, usecase in enumerate(usecases, start=1):
         if not isinstance(usecase, dict):
-            raise ValueError(f"useCases[{index}] musi być obiektem")
+            warnings.warn(
+                f"useCases[{index}] must be an object; entry skipped",
+                UserWarning,
+            )
+            continue
 
         entity = usecase.get("entity")
         operation = usecase.get("operation")
 
-        if not entity or not operation:
-            raise ValueError(
-                f"useCases[{index}] musi mieć entity i operation"
+        if (
+            not isinstance(entity, str)
+            or not isinstance(operation, str)
+            or not entity
+            or not operation
+        ):
+            warnings.warn(
+                f"useCases[{index}] must contain entity and operation; "
+                "entry skipped",
+                UserWarning,
             )
+            continue
 
         operations_by_entity.setdefault(entity, set()).add(operation)
 
@@ -96,7 +130,10 @@ def main():
             usecase_operations = {}
         else:
             with open(model_path, "r", encoding="utf-8") as f:
-                raw_model = yaml.safe_load(f) or {}
+                raw_model = yaml.safe_load(f)
+
+            if raw_model is None:
+                raw_model = {}
 
             usecase_operations = load_usecases(model_path)
 

@@ -9,7 +9,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/{{ entity_name|lower }}s")
+@RequestMapping("/api/{{ entity_name|lower_first }}s")
 public class {{ entity_name }}Controller {
     private final {{ entity_name }}Service service;
 
